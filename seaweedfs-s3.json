@@ -1,11 +1,11 @@
 {
   "identities": [
     {
-      "name": "y-sops",
+      "name": "yshops",
       "credentials": [
         {
-          "accessKey": "cons",
-          "secretKey": "cons-secret"
+          "accessKey": "yshops",
+          "secretKey": "yshops-secret"
         }
       ],
       "actions": [

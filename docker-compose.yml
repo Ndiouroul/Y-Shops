@@ -1,48 +1,39 @@
-# =============================================================================
-#  y-sops — docker-compose de reconstruction
-#
-#  ⚠️  Fichier déduit de l'arborescence du projet, pas la configuration
-#       d'origine. Les noms de modules, collections et buckets restent à
-#       confirmer avec les vraies sources.
-#
-#  Services : PostgreSQL, ArangoDB, SeaweedFS
-#  Départ :
-#      cp .env.example .env
-#      docker compose up -d --build
-# =============================================================================
-name: y-sops
+name: y-shops
 
 x-app-build: &app-build
   context: .
   dockerfile: dockerfiles/Dockerfile
 
 x-app-env: &app-env
-  PROJECT_NAME: y-sops
-  POSTGRES_DSN: ${POSTGRES_DSN:-postgresql+psycopg://cons:cons@postgres:5432/y_sops}
+  PROJECT_NAME: y-shops
+  POSTGRES_DSN: ${POSTGRES_DSN:-postgresql+psycopg://yshops:yshops@postgres:5432/yshops}
   POSTGRES_ECHO: ${POSTGRES_ECHO:-false}
   ARANGO_URL: ${ARANGO_URL:-http://arango:8529}
   ARANGO_USER: ${ARANGO_USER:-root}
-  ARANGO_PASSWORD: ${ARANGO_PASSWORD:-cons}
-  ARANGO_DB: ${ARANGO_DB:-y_sops}
+  ARANGO_PASSWORD: ${ARANGO_PASSWORD:-yshops}
+  ARANGO_DB: ${ARANGO_DB:-yshops}
   SEAWEED_ENDPOINT: ${SEAWEED_ENDPOINT:-http://seaweedfs:8333}
-  SEAWEED_ACCESS_KEY: ${SEAWEED_ACCESS_KEY:-cons}
-  SEAWEED_SECRET_KEY: ${SEAWEED_SECRET_KEY:-cons-secret}
+  SEAWEED_ACCESS_KEY: ${SEAWEED_ACCESS_KEY:-yshops}
+  SEAWEED_SECRET_KEY: ${SEAWEED_SECRET_KEY:-yshops-secret}
   SEAWEED_REGION: ${SEAWEED_REGION:-us-east-1}
-  SEAWEED_BUCKETS: ${SEAWEED_BUCKETS:-y-sops-media}
+  SEAWEED_BUCKETS: ${SEAWEED_BUCKETS:-yshops-images,yshops-documents,yshops-qr}
   SECRET_KEY: ${SECRET_KEY:-dev-only-change-me}
   BOOTSTRAP_STRICT: ${BOOTSTRAP_STRICT:-false}
+  KAFKA_BROKERS: ${KAFKA_BROKERS:-redpanda:9092}
 
 services:
   postgres:
     image: postgres:16-alpine
+    container_name: yshops-postgres
     environment:
-      POSTGRES_DB: ${POSTGRES_DB:-y_sops}
-      POSTGRES_USER: ${POSTGRES_USER:-cons}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-cons}
+      POSTGRES_DB: ${POSTGRES_DB:-yshops}
+      POSTGRES_USER: ${POSTGRES_USER:-yshops}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-yshops}
     ports:
       - "${POSTGRES_PORT:-5432}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
+      - ./scripts/postgres:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 5s
@@ -52,8 +43,9 @@ services:
 
   arango:
     image: arangodb:3.12
+    container_name: yshops-arango
     environment:
-      ARANGO_ROOT_PASSWORD: ${ARANGO_PASSWORD:-cons}
+      ARANGO_ROOT_PASSWORD: ${ARANGO_PASSWORD:-yshops}
     ports:
       - "${ARANGO_PORT:-8529}:8529"
     volumes:
@@ -73,6 +65,7 @@ services:
 
   seaweedfs:
     image: chrislusf/seaweedfs:latest
+    container_name: yshops-seaweedfs
     command:
       - server
       - -s3
@@ -94,12 +87,38 @@ services:
       retries: 20
       start_period: 15s
 
-  interface:
+  redpanda:
+    image: redpandadata/redpanda:latest
+    container_name: yshops-redpanda
+    command:
+      - redpanda
+      - start
+      - --smp=1
+      - --memory=1G
+      - --reserve-memory=0M
+      - --overprovisioned
+      - --node-id=0
+      - --check=false
+      - --kafka-addr=PLAINTEXT://0.0.0.0:9092
+      - --advertise-kafka-addr=PLAINTEXT://redpanda:9092
+    ports:
+      - "${KAFKA_PORT:-9092}:9092"
+    volumes:
+      - redpanda_data:/var/lib/redpanda
+    healthcheck:
+      test: ["CMD-SHELL", "rpk cluster health | grep -q 'Healthy:.*true'"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 15s
+
+  backend:
     build: *app-build
-    image: y-sops/app:dev
+    image: y-shops/app:dev
+    container_name: yshops-backend
     environment: *app-env
     ports:
-      - "${APP_PORT:-8000}:8000"
+      - "5006:8000"
     volumes:
       - ./storage:/app/storage
     depends_on:
@@ -108,12 +127,15 @@ services:
       arango:
         condition: service_healthy
       seaweedfs:
+        condition: service_healthy
+      redpanda:
         condition: service_healthy
 
   processing:
     build: *app-build
-    image: y-sops/app:dev
-    command: ["python", "-m", "sops.processing.main"]
+    image: y-shops/app:dev
+    container_name: yshops-processing
+    command: ["python", "-m", "containers.processing.main"]
     environment: *app-env
     volumes:
       - ./storage:/app/storage
@@ -124,9 +146,11 @@ services:
         condition: service_healthy
       seaweedfs:
         condition: service_healthy
-
+      redpanda:
+        condition: service_healthy
 
 volumes:
   postgres_data:
   arango_data:
   seaweed_data:
+  redpanda_data:
