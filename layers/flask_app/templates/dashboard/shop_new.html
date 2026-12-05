@@ -1,0 +1,16 @@
+{% extends "layouts/dashboard.html" %}
+{% block title %}Nouvelle boutique{% endblock %}
+{% block main %}
+<div class="main-head"><div><div class="crumbs"><a href="{{ url_for('dashboard.shops_list') }}">Mes boutiques</a></div><h1>Nouvelle boutique</h1>
+  <p>Capacité disponible : {{ cap.free_shops }} boutique(s).</p></div></div>
+{% if cap.free_shops < 1 %}
+  <div class="notice warn">Votre formule actuelle ne permet pas d'ouvrir une boutique supplémentaire. <a href="{{ url_for('dashboard.subscriptions') }}">Choisir un package</a></div>
+{% else %}
+<form class="card card-body form" method="post" enctype="multipart/form-data" style="max-width:820px">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  {% include "shop/_identity_fields.html" %}
+  <div class="row"><button class="btn btn-lg" type="submit"><i class="fa-solid fa-store"></i> Créer la boutique</button>
+    <span class="small muted">Un QR code est généré automatiquement. Vous choisirez ensuite vos couleurs.</span></div>
+</form>
+{% endif %}
+{% endblock %}

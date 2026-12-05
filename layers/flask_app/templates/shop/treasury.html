@@ -1,0 +1,50 @@
+{% extends "layouts/dashboard.html" %}
+{% block title %}Trésorerie — {{ shop.name }}{% endblock %}
+{% block main %}
+<div class="main-head"><div><h1>Trésorerie</h1><p>Dépenses, versements du propriétaire et transferts. Un versement est un mouvement entre comptes, jamais une recette.</p></div></div>
+<div class="grid g3">
+  {% for k in ('caisse', 'mobile_money', 'banque') %}
+    <div class="card stat"><div class="label">{{ accounts[k] }}</div><div class="value">{{ balances[k] | fcfa }}</div></div>
+  {% endfor %}
+</div>
+<div class="grid g3" style="margin-top:1.2rem;align-items:start">
+  <form class="card card-body form" method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="form" value="expense">
+    <h3><i class="fa-solid fa-file-invoice-dollar" style="color:var(--blue-600)"></i> Dépense</h3>
+    <div class="field"><label>Libellé</label><input name="label" required placeholder="Loyer, électricité, transport…"></div>
+    <div class="grid g2"><div class="field"><label>Montant</label><input type="number" min="1" name="amount" required></div>
+      <div class="field"><label>Payé par</label><select name="method">{% for k, label in methods.items() %}<option value="{{ k }}">{{ label }}</option>{% endfor %}</select></div></div>
+    <div class="field"><label>Catégorie</label><input name="category" placeholder="facultatif"></div>
+    <button class="btn" type="submit">Enregistrer</button>
+  </form>
+  {% if role == 'owner' %}
+  <form class="card card-body form" method="post" enctype="multipart/form-data">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="form" value="owner">
+    <h3><i class="fa-solid fa-user-tie" style="color:var(--blue-600)"></i> Propriétaire</h3>
+    <div class="choice"><label><input type="radio" name="kind" value="withdrawal" checked><span>Je récupère (versement)</span></label><label><input type="radio" name="kind" value="contribution"><span>J'apporte (apport)</span></label></div>
+    <div class="grid g2"><div class="field"><label>Montant</label><input type="number" min="1" name="amount" required></div>
+      <div class="field"><label>Compte</label><select name="method">{% for k, label in methods.items() %}<option value="{{ k }}">{{ label }}</option>{% endfor %}</select></div></div>
+    <div class="field"><label>Note</label><input name="note"></div>
+    <div class="field"><label>Justificatif</label><input type="file" name="proof" accept="image/*,application/pdf"></div>
+    <button class="btn" type="submit">Déclarer</button>
+  </form>
+  {% endif %}
+  <form class="card card-body form" method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="form" value="transfer">
+    <h3><i class="fa-solid fa-right-left" style="color:var(--blue-600)"></i> Transfert</h3>
+    <div class="grid g2">
+      <div class="field"><label>De</label><select name="source">{% for k, label in methods.items() %}<option value="{{ k }}">{{ label }}</option>{% endfor %}</select></div>
+      <div class="field"><label>Vers</label><select name="target">{% for k, label in methods.items() %}<option value="{{ k }}" {{ 'selected' if loop.index == 2 }}>{{ label }}</option>{% endfor %}</select></div>
+    </div>
+    <div class="field"><label>Montant</label><input type="number" min="1" name="amount" required></div>
+    <button class="btn btn-outline" type="submit">Transférer</button>
+  </form>
+</div>
+<div class="card" style="margin-top:1.2rem">
+  <div class="card-head"><h3>Mouvements récents</h3></div>
+  <div class="table-wrap"><table class="table"><thead><tr><th>N°</th><th>Date</th><th>Opération</th><th class="right">Montant</th></tr></thead><tbody>
+    {% for e in events %}<tr><td class="mono">#{{ e.seq }}</td><td class="small">{{ e.created_at | dt }}</td><td>{{ e.label }}</td><td class="right nowrap">{{ e.amount | fcfa }}</td></tr>
+    {% else %}<tr><td colspan="4" class="empty">Aucun mouvement.</td></tr>{% endfor %}
+  </tbody></table></div>
+</div>
+{% endblock %}

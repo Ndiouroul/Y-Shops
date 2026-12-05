@@ -1,0 +1,112 @@
+{% extends "layouts/dashboard.html" %}
+{% from "partials/macros.html" import status_badge %}
+{% block title %}{{ product.name if product else 'Nouveau produit' }} — {{ shop.name }}{% endblock %}
+{% block main %}
+{% set editable = (not product) or can_edit %}
+<div class="main-head">
+  <div><div class="crumbs"><a href="{{ url_for('shop_admin.products', shop_id=shop.id) }}">Produits</a></div>
+    <h1>{{ product.name if product else 'Nouveau produit' }} {% if product %}{{ status_badge(product.status) }}{% endif %}</h1>
+    {% if product %}<p>Version {{ product.version }} · créé le {{ product.created_at | dt }}</p>{% endif %}</div>
+  {% if product and product.is_public %}<a class="btn btn-outline" target="_blank" href="{{ url_for('public.product_page', slug=shop.slug, product_id=product.id) }}"><i class="fa-solid fa-eye"></i> Voir</a>{% endif %}
+</div>
+
+{% if lock_error %}<div class="notice warn" style="margin-bottom:1rem"><i class="fa-solid fa-lock"></i> {{ lock_error }} La fiche est en lecture seule.</div>{% endif %}
+{% if product and product.quota_hidden %}<div class="notice warn" style="margin-bottom:1rem">Ce produit est masqué car la capacité de vos packages est atteinte. Il sera remis en ligne automatiquement avec un package supérieur.</div>{% endif %}
+{% if product and product.validation and product.validation.get('issues') %}
+  <div class="notice {{ 'danger' if product.status in ('rejected', 'disabled') else '' }}" style="margin-bottom:1rem">
+    <strong>Contrôle de publication ({{ product.validation.get('engine') }}) :</strong>
+    <ul style="margin:.4rem 0 0">{% for i in product.validation['issues'] %}<li>{% if i.severity == 'error' %}<i class="fa-solid fa-circle-xmark" style="color:var(--red)"></i>{% else %}<i class="fa-solid fa-triangle-exclamation" style="color:var(--amber)"></i>{% endif %} {{ i.message }}</li>{% endfor %}</ul>
+    {% if product.status == 'rejected' %}<p class="small" style="margin:.4rem 0 0">Corrigez les points signalés puis publiez à nouveau.</p>{% endif %}
+  </div>
+{% endif %}
+
+<div class="grid g3" style="align-items:start">
+  <form class="card card-body form" method="post" enctype="multipart/form-data" style="grid-column:span 2">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% if product %}<input type="hidden" name="version" value="{{ product.version }}">{% endif %}
+    <fieldset {{ 'disabled' if not editable }} style="border:0;padding:0;display:grid;gap:1rem">
+      <div class="grid g2">
+        <div class="field"><label for="name">Nom</label><input id="name" name="name" value="{{ product.name if product else '' }}" required></div>
+        <div class="field"><label for="category_id">Catégorie</label>
+          <select id="category_id" name="category_id"><option value="">— Aucune —</option>
+            {% for c in categories %}<option value="{{ c.id }}" {{ 'selected' if product and product.category_id == c.id }}>{{ c.name }}</option>{% endfor %}</select></div>
+      </div>
+      <div class="grid g3">
+        <div class="field"><label for="price">Prix de vente (FCFA)</label><input id="price" type="number" min="0" step="1" name="price" value="{{ product.price | int if product else '' }}" required></div>
+        <div class="field"><label for="cost_price">Coût d'achat (FCFA)</label><input id="cost_price" type="number" min="0" step="1" name="cost_price" value="{{ product.cost_price | int if product else '' }}"><span class="help">Pour le calcul de marge.</span></div>
+        <div class="field"><label for="min_order_qty">Quantité minimale</label><input id="min_order_qty" type="number" min="1" name="min_order_qty" value="{{ product.min_order_qty if product else 1 }}"></div>
+      </div>
+      <div class="grid g3">
+        <div class="field"><label for="brand">Marque</label><input id="brand" name="brand" value="{{ product.brand if product else '' }}"></div>
+        <div class="field"><label for="sku">Référence (SKU)</label><input id="sku" name="sku" value="{{ product.sku if product else '' }}"></div>
+        {% if not product %}<div class="field"><label for="stock_quantity">Stock initial</label><input id="stock_quantity" type="number" min="0" name="stock_quantity" value="0"></div>{% endif %}
+      </div>
+      <label class="check"><input type="checkbox" name="track_stock" value="1" {{ 'checked' if not product or product.track_stock }}> Suivre le stock de ce produit</label>
+      <div class="field">
+        <label for="description">Description</label>
+        <textarea id="description" name="description" style="min-height:150px">{{ product.description if product else '' }}</textarea>
+        <details class="inline"><summary class="small" style="color:var(--blue-700)"><i class="fa-solid fa-wand-magic-sparkles"></i> Rédiger avec l'IA (0,20 FCFA / mot)</summary>
+          <div class="input-group"><input id="ai-keywords" placeholder="Points forts, matière, usage… (facultatif)">
+            <button class="btn btn-outline" type="button" id="ai-generate" data-url="{{ url_for('shop_admin.ai_description', shop_id=shop.id) }}">Générer</button></div>
+          <p class="small muted" id="ai-cost" style="margin:.4rem 0 0"></p>
+        </details>
+      </div>
+      <div class="field"><label>Photos {% if product %}({{ product.images | length }}/6){% endif %}</label>
+        {% if product and product.images %}
+          <div class="row">{% for img in product.images %}
+            <label style="display:grid;gap:.2rem;font-size:.75rem"><img src="{{ img | media }}" alt="" style="width:84px;height:84px;object-fit:cover;border-radius:10px">
+              <span class="check"><input type="checkbox" name="remove_image_{{ img }}" value="1"> retirer</span></label>{% endfor %}</div>
+        {% endif %}
+        <input type="file" name="images" multiple accept="image/png,image/jpeg,image/webp,image/gif">
+        <span class="help">Au moins une photo est nécessaire pour publier. 8 Mo max par image.</span>
+      </div>
+    </fieldset>
+    {% if editable %}
+      <div class="row">
+        <button class="btn" type="submit"><i class="fa-solid fa-floppy-disk"></i> Enregistrer</button>
+        {% if not product %}<button class="btn btn-outline" type="submit" name="publish" value="1">Enregistrer et publier</button>{% endif %}
+      </div>
+    {% endif %}
+  </form>
+
+  {% if product %}
+  <div class="stack">
+    {% if role in ('owner', 'manager', 'admin') %}
+    <div class="card card-body stack">
+      <h3>Publication</h3>
+      <form method="post" action="{{ url_for('shop_admin.product_action', shop_id=shop.id, product_id=product.id) }}" class="row">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        {% if product.status != 'published' %}<button class="btn btn-success btn-sm" name="action" value="publish"><i class="fa-solid fa-upload"></i> Publier</button>{% endif %}
+        {% if product.status == 'published' %}<button class="btn btn-outline btn-sm" name="action" value="hidden">Masquer</button>{% endif %}
+        {% if product.status != 'archived' %}<button class="btn btn-danger btn-sm" name="action" value="archived" data-confirm="Archiver ce produit ? Ses données et son historique sont conservés.">Archiver</button>
+        {% else %}<button class="btn btn-outline btn-sm" name="action" value="draft">Restaurer en brouillon</button>{% endif %}
+      </form>
+      <form method="post" action="{{ url_for('shop_admin.product_action', shop_id=shop.id, product_id=product.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="request_id" data-idempotency>
+        <button class="btn btn-ghost btn-sm" name="action" value="ai_validate" data-confirm="Lancer une validation IA (50 FCFA) ?"><i class="fa-solid fa-robot"></i> Validation IA approfondie — 50 FCFA</button>
+      </form>
+    </div>
+    {% if product.track_stock %}
+    <form class="card card-body form" method="post" action="{{ url_for('shop_admin.product_action', shop_id=shop.id, product_id=product.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="stock">
+      <h3>Stock : {{ product.stock_quantity }}</h3>
+      <div class="grid g2">
+        <div class="field"><label>Variation</label><input type="number" name="delta" placeholder="+10 ou -2" required></div>
+        <div class="field"><label>Motif</label><select name="reason"><option>Correction d'inventaire</option><option>Perte / casse</option><option>Retour client</option><option>Transfert</option></select></div>
+      </div>
+      <button class="btn btn-outline btn-sm" type="submit">Enregistrer le mouvement</button>
+      {% if moves %}<ul class="timeline small">{% for m in moves %}<li><span class="badge {{ 'green' if m.quantity > 0 else 'red' }}">{{ '+' if m.quantity > 0 }}{{ m.quantity }}</span><span class="grow">{{ {'sale':'Vente','purchase':'Achat','adjustment':'Ajustement','cancel':'Annulation'}[m.reason] }}</span><span class="muted">{{ m.created_at | dt('%d/%m %H:%M') }} → {{ m.balance_after }}</span></li>{% endfor %}</ul>{% endif %}
+    </form>
+    {% endif %}
+    {% endif %}
+    <div class="card">
+      <div class="card-head"><h3>Historique des modifications</h3></div>
+      <ul class="timeline small" style="padding:0 1.2rem">
+        {% for r in revisions %}<li><span class="badge gray">v{{ r.version }}</span><div><div class="muted">{{ r.created_at | dt }}</div>{{ r.changes.keys() | list | join(', ') }}</div></li>
+        {% else %}<li class="muted">Aucune modification.</li>{% endfor %}
+      </ul>
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

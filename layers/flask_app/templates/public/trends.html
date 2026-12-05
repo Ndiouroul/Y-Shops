@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import product_card %}
+{% block title %}Tendances{% endblock %}
+{% block content %}
+<div class="container">
+  <div class="page-head">
+    <span class="eyebrow">Popularité</span>
+    <h1>Tendances Y-Shops</h1>
+    <p class="muted" style="max-width:720px">Classements calculés sur des critères publics : nombre de vues, de « j'aime », d'abonnés et note moyenne (5 votes minimum).
+      Une forte popularité n'est pas une garantie de qualité ou de fiabilité commerciale.</p>
+  </div>
+  <div class="grid g2">
+    {% for title, items in rankings.items() %}
+      <div class="card">
+        <div class="card-head"><h3>{{ title }}</h3></div>
+        <ol class="timeline" style="padding:0 1.2rem">
+          {% for s in items %}
+            <li><span class="ico-round">{{ loop.index }}</span>
+              <div class="grow"><a href="{{ url_for('public.shop_page', slug=s.slug) }}"><strong>{{ s.name }}</strong></a>
+                <div class="small muted">{{ s.city }} · {{ s.views_count }} vues · {{ s.likes_count }} j'aime · {{ s.followers_count }} abonnés{% if s.rating_count %} · {{ s.rating_avg }}★ ({{ s.rating_count }}){% endif %}</div></div></li>
+          {% else %}<li class="muted">Pas encore de données.</li>{% endfor %}
+        </ol>
+      </div>
+    {% endfor %}
+  </div>
+  {% if products %}
+  <h2 style="margin-top:2rem">Produits les plus consultés</h2>
+  <div class="grid g4">{% for p in products %}{{ product_card(p) }}{% endfor %}</div>
+  {% endif %}
+</div>
+{% endblock %}

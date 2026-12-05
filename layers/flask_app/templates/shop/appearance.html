@@ -1,0 +1,70 @@
+{% extends "layouts/dashboard.html" %}
+{% block title %}Apparence — {{ shop.name }}{% endblock %}
+{% block main %}
+{% set t = {'primary': '#1d5bd6', 'accent': '#f59e0b', 'surface': 'light', 'radius': 'soft'} %}
+{% set _ = t.update(theme) %}
+<div class="main-head">
+  <div><h1>Apparence & couleurs</h1><p>Personnalisez la page publique de « {{ shop.name }} ». L'aperçu se met à jour en direct ; le contraste du texte est ajusté automatiquement pour rester lisible.</p></div>
+  <a class="btn btn-outline" href="{{ url_for('public.shop_page', slug=shop.slug) }}" target="_blank"><i class="fa-solid fa-arrow-up-right-from-square"></i> Voir la page</a>
+</div>
+
+<div class="theme-editor">
+  <form class="card card-body form" method="post" id="theme-form" data-preview="{{ url_for('shop_admin.appearance_preview', shop_id=shop.id) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div>
+      <span class="label">Palettes prêtes à l'emploi</span>
+      <div class="presets" style="margin-top:.5rem">
+        {% for p in presets %}
+          <button type="button" class="preset {{ 'active' if p.primary == t.primary and p.accent == t.accent }}" data-primary="{{ p.primary }}" data-accent="{{ p.accent }}" style="--p: {{ p.primary }}; --a: {{ p.accent }}">
+            <span class="sw"></span>{{ p.name }}</button>
+        {% endfor %}
+      </div>
+    </div>
+    <div class="field">
+      <label for="primary-text">Couleur principale</label>
+      <div class="input-group"><input type="color" id="primary" value="{{ t.primary }}" aria-label="Choisir la couleur principale">
+        <input type="text" id="primary-text" name="primary" value="{{ t.primary }}" pattern="#[0-9a-fA-F]{6}" maxlength="7" required></div>
+      <span class="help">Bandeau, boutons, prix et liens.</span>
+    </div>
+    <div class="field">
+      <label for="accent-text">Couleur d'accent</label>
+      <div class="input-group"><input type="color" id="accent" value="{{ t.accent }}" aria-label="Choisir la couleur d'accent">
+        <input type="text" id="accent-text" name="accent" value="{{ t.accent }}" pattern="#[0-9a-fA-F]{6}" maxlength="7" required></div>
+      <span class="help">Étiquettes, bouton WhatsApp, étoiles et mises en avant.</span>
+    </div>
+    <div class="field"><span class="label">Fond de page</span>
+      <div class="choice">{% for k, label in surfaces.items() %}<label><input type="radio" name="surface" value="{{ k }}" {{ 'checked' if t.surface == k }}><span>{{ label }}</span></label>{% endfor %}</div></div>
+    <div class="field"><span class="label">Arrondi des éléments</span>
+      <div class="choice">{% for k, v in radii.items() %}<label><input type="radio" name="radius" value="{{ k }}" {{ 'checked' if t.radius == k }}><span>{{ v[0] }}</span></label>{% endfor %}</div></div>
+    <p id="theme-error" class="small" style="color:var(--red);margin:0"></p>
+    <div class="row">
+      <button class="btn" type="submit"><i class="fa-solid fa-floppy-disk"></i> Enregistrer</button>
+      <button class="btn btn-ghost" type="submit" name="reset" value="1" data-keep>Couleurs par défaut</button>
+    </div>
+  </form>
+
+  <div>
+    <span class="label">Aperçu en direct</span>
+    <div class="preview-frame" style="margin-top:.5rem">
+      <div class="storefront" id="theme-preview" style="{{ css }}">
+        <div class="sf-hero"><div class="container" style="padding:1.8rem 1.4rem 1.4rem;width:100%">
+          <div class="sf-logo" style="width:72px;height:72px;font-size:1.3rem">{% if shop.logo %}<img src="{{ shop.logo | media }}" alt="">{% else %}{{ shop.name | initials }}{% endif %}</div>
+          <div style="flex:1;min-width:200px"><span class="sf-tag">Boutique</span><h2 style="margin:.4rem 0 0;color:var(--shop-hero-text)">{{ shop.name }}</h2>
+            <p style="margin:.2rem 0 0">{{ shop.tagline or 'Votre accroche apparaît ici' }}</p></div>
+          <div class="sf-actions"><span class="sf-btn accent"><i class="fa-brands fa-whatsapp"></i> WhatsApp</span><span class="sf-btn glass"><i class="fa-solid fa-heart"></i> J'aime</span></div>
+        </div></div>
+        <div style="padding:1.2rem 1.4rem 1.6rem">
+          <div class="sf-chips" style="margin-bottom:1rem"><span class="sf-chip active">Tout</span><span class="sf-chip">Nouveautés</span><span class="sf-chip">Meilleures ventes</span></div>
+          <div class="grid g3">
+            {% for name, price in [('Article vedette', '15 000'), ('Nouveauté', '7 500'), ('Promotion', '3 500')] %}
+              <div class="sf-card sf-product"><div class="img" style="aspect-ratio:4/3"></div>
+                <div class="body"><strong>{{ name }}</strong><span class="sf-price">{{ price }} FCFA</span>{% if loop.last %}<span class="sf-tag" style="justify-self:start">-20 %</span>{% endif %}</div></div>
+            {% endfor %}
+          </div>
+          <div class="row" style="margin-top:1rem"><span class="sf-btn"><i class="fa-solid fa-bag-shopping"></i> Commander</span><span style="color:var(--shop-link);text-decoration:underline">Voir les conditions</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

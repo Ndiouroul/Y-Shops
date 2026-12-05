@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}{{ product.name }} — {{ shop.name }}{% endblock %}
+{% block description %}{{ product.description | truncate(150) }}{% endblock %}
+{% block content %}
+<div class="storefront" style="{{ shop.theme | shop_css }}">
+  <div class="container" style="padding:1.4rem 0 0">
+    <a href="{{ url_for('public.shop_page', slug=shop.slug) }}"><i class="fa-solid fa-arrow-left"></i> {{ shop.name }}</a>
+  </div>
+  <div class="container grid g2" style="padding-top:1.2rem;align-items:start">
+    <div class="sf-gallery">
+      <div class="main-img">{% if product.cover_image %}<img src="{{ product.cover_image | media }}" alt="{{ product.name }}">{% endif %}</div>
+      {% if product.images | length > 1 %}
+        <div class="sf-thumbs">{% for img in product.images %}<button type="button" class="{{ 'on' if loop.first }}" data-src="{{ img | media }}"><img src="{{ img | media }}" alt=""></button>{% endfor %}</div>
+      {% endif %}
+    </div>
+    <div class="stack">
+      <div>
+        {% if product.category %}<span class="sf-tag soft">{{ product.category.name }}</span>{% endif %}
+        <h1 style="margin-top:.5rem">{{ product.name }}</h1>
+        {% if product.brand %}<p class="muted" style="margin:0">Marque : {{ product.brand }}</p>{% endif %}
+        <div class="sf-price" style="font-size:1.8rem;margin-top:.4rem">{{ product.price | fcfa }}</div>
+        {% if shared_from %}<p class="muted small">Produit proposé en partenariat avec {{ shared_from.name }}.</p>{% endif %}
+      </div>
+      <p>{{ product.description | nl2br }}</p>
+      <div class="row small">
+        {% if product.track_stock %}
+          {% if product.stock_quantity > 0 %}<span class="sf-tag soft"><i class="fa-solid fa-check"></i> En stock ({{ product.stock_quantity }})</span>
+          {% else %}<span class="sf-tag">Rupture de stock</span>{% endif %}
+        {% endif %}
+        {% if product.min_order_qty > 1 %}<span class="sf-tag soft">Commande minimale : {{ product.min_order_qty }}</span>{% endif %}
+      </div>
+
+      {% if shop.is_public and (not product.track_stock or product.stock_quantity > 0) %}
+      <form class="sf-card form" style="padding:1.3rem" method="post" action="{{ url_for('public.order', slug=shop.slug) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="product_id" value="{{ product.id }}">
+        <h3 style="margin:0">Commander</h3>
+        <div class="grid g2">
+          <div class="field"><label for="qty">Quantité</label><input id="qty" type="number" name="quantity" min="{{ product.min_order_qty }}" {% if product.track_stock %}max="{{ product.stock_quantity }}"{% endif %} value="{{ product.min_order_qty }}" required></div>
+          <div class="field"><label>Mode</label>
+            <div class="row"><label class="check"><input type="radio" name="delivery_mode" value="pickup" checked> Retrait</label>
+              <label class="check"><input type="radio" name="delivery_mode" value="delivery"> Livraison</label></div></div>
+        </div>
+        <div class="grid g2">
+          <div class="field"><label for="cn">Nom</label><input id="cn" name="customer_name" required value="{{ current_user.display_name if current_user else '' }}"></div>
+          <div class="field"><label for="cp">Téléphone</label><input id="cp" type="tel" name="customer_phone" required value="{{ current_user.phone if current_user else '' }}"></div>
+        </div>
+        <div class="field hidden" id="address-box"><label for="addr">Adresse de livraison</label><input id="addr" name="address"></div>
+        <div class="field"><label for="cm">Message (facultatif)</label><textarea id="cm" name="message" style="min-height:70px"></textarea></div>
+        {% set pol = shop.policies or {} %}
+        {% if pol.values() | select | list %}
+          <details class="sf-card" style="padding:.8rem 1rem"><summary><strong>Conditions de vente, livraison et remboursement</strong></summary>
+            <dl class="policy">{% for key, label in policy_fields.items() %}{% if pol.get(key) %}<dt>{{ label }}</dt><dd>{{ pol[key] | nl2br }}</dd>{% endif %}{% endfor %}</dl>
+          </details>
+        {% endif %}
+        <label class="check"><input type="checkbox" name="accept_policies" value="1" required> J'ai pris connaissance des conditions de la boutique.</label>
+        <button class="sf-btn" type="submit" style="justify-content:center"><i class="fa-solid fa-bag-shopping"></i> Envoyer la commande</button>
+        <p class="muted small" style="margin:0">La boutique confirme la disponibilité et vous recontacte pour le paiement.</p>
+      </form>
+      {% endif %}
+    </div>
+  </div>
+  {% if related %}
+  <div class="container" style="margin-top:2.4rem">
+    <h2>Dans la même catégorie</h2>
+    <div class="grid g4">
+      {% for p in related %}
+        <a class="sf-card sf-product" href="{{ url_for('public.product_page', slug=shop.slug, product_id=p.id) }}">
+          <div class="img">{% if p.cover_image %}<img src="{{ p.cover_image | media }}" alt="{{ p.name }}" loading="lazy">{% endif %}</div>
+          <div class="body"><strong>{{ p.name }}</strong><span class="sf-price">{{ p.price | fcfa }}</span></div>
+        </a>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+  <div class="container sf-footer muted">Boutique propulsée par <a href="{{ url_for('public.home') }}">Y-Shops</a></div>
+</div>
+{% endblock %}
+{% block footer %}{% endblock %}

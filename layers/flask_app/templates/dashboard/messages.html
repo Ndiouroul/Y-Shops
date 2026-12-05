@@ -1,0 +1,21 @@
+{% extends "layouts/dashboard.html" %}
+{% from "partials/macros.html" import empty %}
+{% block title %}Messagerie{% endblock %}
+{% block main %}
+<div class="main-head">
+  <div><h1>Messagerie</h1><p>Échangez avec les commerçants, fournisseurs, gérants et vendeurs sans quitter Y-Shops.</p></div>
+  <a class="btn" href="{{ url_for('dashboard.new_message') }}"><i class="fa-solid fa-pen"></i> Nouveau message</a>
+</div>
+<div class="card">
+  {% if conversations %}
+  <ul class="timeline" style="padding:0 1.3rem">
+    {% for c in conversations %}
+      <li><span class="avatar">{{ (c.others[0].pseudo if c.others else '?') | initials }}</span>
+        <div class="grow"><a href="{{ url_for('dashboard.conversation', conv_id=c.conv.id) }}"><strong>{{ c.conv.subject }}</strong></a>
+          {% if c.unread %}<span class="badge red">Nouveau</span>{% endif %}
+          <div class="small muted">Avec {{ c.others | map(attribute='pseudo') | join(', ') }} · {{ c.conv.updated_at | dt }}</div></div></li>
+    {% endfor %}
+  </ul>
+  {% else %}{{ empty('fa-comments', 'Aucune conversation.') }}{% endif %}
+</div>
+{% endblock %}

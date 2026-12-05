@@ -1,1697 +1,1139 @@
-# Y-Shop
-## Plateforme de digitalisation, de gestion opérationnelle et de commerce pour les entreprises
+# Y-SHOPS
+## README — Spécifications fonctionnelles et règles métier
 
-**Version :** 0.1.0 — Initial Architecture  
-**Statut :** Initialisation du projet  
-**Nom du projet :** Y-Shop  
-**Langue de référence :** Français
+**Version :** 1.0 — Document initial de référence  
+**Projet :** Y-Shops  
+**Nature :** Plateforme de commerce, de gestion commerciale et de mise en relation  
+**Statut :** Base fonctionnelle pour le développement
 
 ---
 
 # 1. Présentation générale
 
-## 1.1. Vision
+## 1.1. Vision du projet
 
-Y-Shop est une plateforme destinée à accompagner la digitalisation des entreprises, des petites et moyennes entreprises (PME), des commerces indépendants, des enseignes et des structures commerciales de plus grande envergure.
+Y-Shops est une plateforme destinée à accompagner les commerçants dans la gestion de leurs activités commerciales, la présentation de leurs produits sur Internet, la gestion de leurs boutiques et l'interaction avec leurs clients, fournisseurs et partenaires.
 
-L'objectif est de fournir à chaque entreprise un environnement numérique complet lui permettant de gérer ses activités quotidiennes, ses ressources, ses produits, ses employés, ses ventes, ses stocks, sa comptabilité opérationnelle et sa présence commerciale sur Internet.
+Le projet repose sur deux environnements complémentaires :
 
-Y-Shop ne doit pas être considéré uniquement comme une solution de création de boutiques en ligne.
+- Un environnement local permettant au commerçant de gérer son activité, ses stocks, sa comptabilité, ses ventes, ses achats et ses opérations quotidiennes.
+- Un environnement en ligne permettant de publier des boutiques, présenter des produits, recevoir des demandes et développer sa visibilité commerciale.
 
-Il doit constituer un véritable système de gestion et de fonctionnement numérique des entreprises.
+Ces deux environnements peuvent être utilisés indépendamment ou conjointement.
 
-Chaque entreprise disposera de deux environnements complémentaires :
+Y-Shops doit également proposer des services d'intelligence artificielle, des mécanismes de contribution GPU, un système de rémunération, une messagerie interne, des notifications et des outils d'analyse commerciale.
 
-1. Un environnement opérationnel privé, destiné à la gestion interne de l'entreprise.
-2. Un environnement commercial public, destiné à sa présence sur Internet et à ses interactions avec ses clients.
+L'objectif est de proposer une plateforme modulaire dans laquelle chaque commerçant souscrit uniquement aux fonctionnalités et capacités dont il a besoin.
 
-Ces deux environnements seront reliés par une infrastructure de synchronisation contrôlée.
+## 1.2. Principes fondamentaux
 
-## 1.2. Objectifs fondamentaux
+Y-Shops repose sur les principes suivants :
 
-Y-Shop doit permettre à une entreprise de :
-
-- Créer et administrer sa propre boutique numérique.
-- Personnaliser entièrement sa vitrine commerciale.
-- Gérer ses produits, articles, services et catalogues.
-- Organiser ses employés et leurs responsabilités.
-- Gérer ses stocks, approvisionnements et fournisseurs.
-- Enregistrer ses ventes et ses transactions.
-- Suivre ses recettes, dépenses et indicateurs financiers.
-- Gérer plusieurs établissements et points de vente.
-- Centraliser ses informations commerciales.
-- Recevoir et traiter des commandes en ligne.
-- Contrôler les informations avant leur publication.
-- Continuer à fonctionner même lorsque la connexion Internet est indisponible.
-- Synchroniser ses données avec l'infrastructure centrale de Y-Shop.
-
-L'architecture devra être suffisamment modulaire pour accueillir des entreprises appartenant à des secteurs d'activité très différents.
-
-## 1.3. Principes directeurs
-
-Le développement de Y-Shop reposera sur les principes suivants :
-
-**Local-first :** les opérations essentielles de l'entreprise doivent pouvoir fonctionner localement, sans dépendance permanente à Internet.
-
-**Cloud-connected :** l'infrastructure centrale permet la publication des informations, l'accès distant, la centralisation et les échanges entre les différents acteurs.
-
-**Modularité :** les fonctionnalités doivent être organisées en modules indépendants et extensibles.
-
-**Séparation des responsabilités :** la gestion opérationnelle, la validation des informations, le stockage et la synchronisation doivent être séparés.
-
-**Sécurité :** les informations privées d'une entreprise ne doivent jamais être exposées automatiquement sur sa boutique publique.
-
-**Intelligence locale :** un moteur de traitement et de validation assisté par IA doit contrôler les informations avant leur publication.
-
-**Évolutivité :** l'architecture doit permettre de passer d'une petite boutique à une entreprise possédant plusieurs établissements.
+1. La gestion locale ne doit pas être obligatoire pour vendre en ligne.
+2. La publication en ligne ne doit pas être obligatoire pour utiliser la gestion locale.
+3. Les capacités des boutiques sont définies par les packages souscrits.
+4. Le nombre total de produits est une capacité globale répartissable entre les boutiques.
+5. Les données commerciales appartiennent au commerçant.
+6. Les modifications importantes doivent être traçables.
+7. Les opérations financières doivent être vérifiables.
+8. Les services consommés doivent être facturés selon leur utilisation.
+9. Les ressources GPU peuvent être apportées par des commerçants ou des contributeurs indépendants.
+10. Les permissions doivent dépendre du rôle et du périmètre de responsabilité de chaque utilisateur.
 
 ---
 
-# 2. Architecture fonctionnelle générale
+# 2. Les différents modes d'utilisation
 
-Y-Shop sera organisé autour de deux environnements principaux.
+Y-Shops propose trois possibilités commerciales.
 
-## 2.1. Environnement privé : Business Management System
+## 2.1. Mode A : gestion locale uniquement
 
-Cet environnement constitue le système de gestion interne de l'entreprise.
-
-Il est destiné aux dirigeants, administrateurs, responsables, employés, gestionnaires de stocks et autres collaborateurs autorisés.
-
-Il devra centraliser les activités opérationnelles de l'entreprise.
-
-### A. Gestion des produits
+Ce mode s'adresse aux commerçants qui souhaitent disposer d'un logiciel de gestion commerciale sans publier leurs produits sur Internet.
 
 Fonctionnalités :
 
-- Création et modification de produits.
-- Suppression et archivage.
-- Gestion des catégories et sous-catégories.
-- Gestion des variantes.
-- Gestion des références internes et SKU.
-- Gestion des codes-barres.
-- Gestion des caractéristiques.
-- Gestion des descriptions.
-- Gestion des images et documents.
-- Gestion des prix d'achat et de vente.
-- Gestion des prix promotionnels.
-- Gestion des unités de mesure.
-- Gestion des lots lorsque nécessaire.
-- Gestion des produits composés et des packs.
-- Historique des modifications.
+- Gestion des stocks.
+- Gestion des produits.
+- Gestion des achats.
+- Gestion des ventes.
+- Gestion des recettes et dépenses.
+- Gestion des fournisseurs.
+- Gestion des factures.
+- Gestion des inventaires.
+- Comptabilité.
+- Historique des opérations.
+- Rapports journaliers, hebdomadaires et mensuels.
 
-Chaque produit devra posséder un identifiant interne unique.
+**Tarification : 10 000 FCFA par mois.**
 
-Les informations publiques et privées d'un produit devront être séparées.
+La gestion locale fonctionne avec une base de données propre à l'environnement du commerçant.
+
+Un utilisateur qui ne souhaite pas gérer de stock n'est pas obligé de souscrire à cette option.
+
+## 2.2. Mode B : boutiques en ligne uniquement
+
+Ce mode s'adresse aux commerçants qui souhaitent simplement disposer d'une ou plusieurs boutiques sur Y-Shops.
+
+Fonctionnalités :
+
+- Création de boutiques.
+- Publication de produits.
+- Présentation des catalogues.
+- Consultation des boutiques.
+- Génération de QR codes.
+- Réception de demandes et interactions commerciales.
+- Gestion de la visibilité.
+- Statistiques de popularité.
+- Messagerie et notifications.
+
+Aucun abonnement de gestion locale n'est obligatoire.
+
+Un commerçant peut ainsi vendre des produits provenant d'un fournisseur ou d'un stock géré par une autre entreprise.
+
+## 2.3. Mode C : gestion locale et boutiques en ligne
+
+Ce mode combine les deux précédents.
+
+Le commerçant dispose :
+
+- De son logiciel local.
+- De sa comptabilité.
+- De sa gestion de stock.
+- De ses boutiques en ligne.
+- De ses capacités de publication.
+- De ses fonctionnalités de gestion commerciale.
+
+Les deux composantes sont facturées indépendamment.
 
 Exemple :
 
-Informations publiques :
-- Nom.
-- Description commerciale.
-- Images.
-- Prix public.
-- Catégorie.
-- Disponibilité indicative.
-- Caractéristiques commerciales.
+- Gestion locale : 10 000 FCFA/mois.
+- Package en ligne : 20 000 FCFA/mois.
+- Total fixe : 30 000 FCFA/mois.
 
-Informations privées :
-- Prix d'achat.
-- Coût de revient.
-- Marge.
-- Fournisseur.
-- Historique des approvisionnements.
-- Quantité réservée.
-- Informations internes.
-
-Une modification d'une information publique devra pouvoir être soumise à validation avant publication.
-
-### B. Gestion des stocks
-
-Le système devra gérer :
-
-- Les stocks par établissement.
-- Les stocks par entrepôt.
-- Les stocks par point de vente.
-- Les entrées et sorties.
-- Les transferts.
-- Les ajustements.
-- Les inventaires.
-- Les réservations.
-- Les retours.
-- Les pertes et produits endommagés.
-- Les seuils d'alerte.
-- Les mouvements historiques.
-
-Les mouvements de stock devront être traçables.
-
-Une modification de stock ne devra pas être une simple modification arbitraire d'une quantité. Elle devra correspondre à une opération identifiable : vente, réception, transfert, correction, retour ou autre événement autorisé.
-
-### C. Gestion des fournisseurs et approvisionnements
-
-Fonctionnalités :
-
-- Enregistrement des fournisseurs.
-- Coordonnées et informations commerciales.
-- Historique des achats.
-- Commandes d'approvisionnement.
-- Réception des marchandises.
-- Factures fournisseurs.
-- Dettes fournisseurs.
-- Conditions commerciales.
-- Suivi des livraisons.
-- Historique des prix d'achat.
-
-### D. Gestion commerciale et ventes
-
-Le système devra permettre :
-
-- L'enregistrement des ventes physiques.
-- Le traitement des commandes en ligne.
-- La gestion des commandes en attente.
-- La confirmation des commandes.
-- Les annulations.
-- Les retours.
-- Les remboursements.
-- Les remises.
-- Les promotions.
-- Les factures et reçus.
-- Le suivi des paiements.
-- La gestion des clients.
-
-Une vente devra être enregistrée comme une opération métier complète.
-
-Elle pourra déclencher plusieurs événements : diminution du stock, mise à jour des recettes, génération d'un reçu, mise à jour des indicateurs commerciaux et éventuellement déclenchement d'une livraison.
-
-### E. Point de vente (POS)
-
-Y-Shop intégrera un système de caisse destiné aux commerces physiques.
-
-Fonctionnalités :
-
-- Interface de vente rapide.
-- Recherche de produits.
-- Lecture de codes-barres.
-- Gestion du panier.
-- Remises.
-- Paiement en espèces.
-- Paiement électronique.
-- Paiement mixte.
-- Impression de reçus.
-- Ouverture et fermeture de caisse.
-- Suivi des opérations par employé.
-- Gestion des annulations et corrections.
-
-Le POS devra être utilisable en mode hors connexion.
-
-### F. Gestion du personnel
-
-Le système devra intégrer :
-
-- Création des comptes employés.
-- Gestion des profils.
-- Affectation aux établissements.
-- Gestion des rôles.
-- Gestion des permissions.
-- Gestion des responsables.
-- Historique des connexions.
-- Journal des opérations.
-- Gestion des horaires.
-- Gestion des présences.
-- Gestion des absences.
-
-Les droits devront être attribués selon le principe du moindre privilège.
-
-Un employé chargé des ventes ne doit pas automatiquement pouvoir consulter les marges, les informations comptables sensibles ou les données salariales.
-
-### G. Gestion financière et comptabilité opérationnelle
-
-Y-Shop devra intégrer des outils de suivi financier :
-
-- Recettes.
-- Dépenses.
-- Encaissements.
-- Décaissements.
-- Comptes de caisse.
-- Transactions.
-- Dettes clients.
-- Créances.
-- Dettes fournisseurs.
-- Factures.
-- Remboursements.
-- Rapprochements.
-- Rapports financiers.
-- Historique des opérations.
-
-Les opérations financières devront être historisées et traçables.
-
-Les données comptables devront être cohérentes avec les opérations commerciales et les mouvements de trésorerie.
-
-L'architecture devra permettre une évolution vers une comptabilité plus complète, avec gestion de journaux, comptes, écritures et exports réglementaires selon les pays concernés.
-
-### H. Gestion des clients
-
-Fonctionnalités :
-
-- Fiches clients.
-- Coordonnées.
-- Historique des commandes.
-- Historique des ventes.
-- Historique des paiements.
-- Préférences commerciales.
-- Programme de fidélité.
-- Gestion des réclamations.
-- Gestion des comptes clients.
-
-Les données personnelles devront être protégées et accessibles uniquement aux utilisateurs autorisés.
+Les consommations variables, notamment les services IA, sont facturées séparément.
 
 ---
 
-# 3. Environnement public : Digital Storefront
+# 3. Système de packages des boutiques en ligne
 
-Chaque entreprise devra pouvoir disposer de sa propre vitrine commerciale accessible en ligne.
+## 3.1. Principe général
 
-La vitrine sera personnalisable et pourra être consultée depuis un navigateur, un ordinateur ou un téléphone.
+Le commerçant souscrit un package qui lui donne accès à deux capacités :
 
-## 3.1. Personnalisation de la boutique
+- Un nombre maximal de boutiques.
+- Un nombre maximal de produits publiables sur l'ensemble de ses boutiques.
 
-Chaque entreprise pourra définir :
+Le quota de produits est global et librement répartissable.
 
-- Son nom commercial.
-- Son logo.
-- Son identité visuelle.
-- Ses couleurs.
-- Son thème.
-- Ses catégories.
-- Ses pages.
-- Ses informations de contact.
-- Ses horaires.
-- Ses moyens de paiement.
-- Ses informations de livraison.
-- Ses promotions.
+Il n'existe pas d'obligation de répartir équitablement les produits entre les boutiques.
 
-Le système devra proposer plusieurs modèles de boutiques.
+Exemple :
 
-L'objectif à terme est de permettre une personnalisation suffisamment avancée pour que deux entreprises puissent obtenir des vitrines très différentes tout en utilisant la même infrastructure technique.
+Un package autorisant cinq boutiques et cent produits permet :
 
-## 3.2. Catalogue public
+- Une boutique avec cent produits.
+- Deux boutiques avec trente et soixante-dix produits.
+- Trois boutiques avec vingt, trente et cinquante produits.
+- Cinq boutiques avec vingt produits chacune.
 
-Le catalogue public sera constitué exclusivement des produits autorisés à la publication.
+La seule règle est que le nombre de boutiques utilisées et le nombre total de produits publiés ne dépassent jamais les capacités disponibles.
 
-Il devra contenir :
+## 3.2. Grille tarifaire initiale
 
-- Les produits publiés.
-- Les descriptions commerciales.
-- Les images validées.
-- Les catégories publiques.
-- Les prix publics.
-- Les promotions.
-- Les disponibilités indicatives.
+| Package | Boutiques max. | Produits par boutique (référence) | Capacité globale | Prix mensuel |
+|---|---:|---:|---:|---:|
+| Découverte | 1 | 2 | 2 | Gratuit |
+| Classic | 2 | 5 | 10 | 5 000 FCFA |
+| Extra | 3 | 10 | 30 | 10 000 FCFA |
+| Premium | 4 | 15 | 60 | 15 000 FCFA |
+| Supérieur | 5 | 20 | 100 | 20 000 FCFA |
+| Gold | 6 | 25 | 150 | 25 000 FCFA |
+| Diamond | 7 | 30 | 210 | 30 000 FCFA |
+| Elite | 8 | 35 | 280 | 35 000 FCFA |
 
-Les informations privées ne devront jamais être exposées par les API publiques.
+La progression tarifaire continue selon le même principe : une boutique supplémentaire, cinq produits de référence supplémentaires par boutique et 5 000 FCFA supplémentaires par palier.
 
-## 3.3. Commandes en ligne
+Les capacités globales sont calculées par :
 
-Les clients pourront :
+- Pour le palier payant N : nombre maximal de boutiques = N.
+- Produits totaux = 5 × N × (N - 1).
+- Prix mensuel = 5 000 × (N - 1).
 
-- Consulter les boutiques.
-- Rechercher des produits.
-- Consulter les détails.
-- Ajouter des articles au panier.
-- Passer des commandes.
-- Choisir un mode de paiement.
-- Demander une livraison.
-- Suivre leurs commandes.
+Le package gratuit constitue une exception avec une boutique et deux produits.
 
-Les commandes devront être transmises à l'environnement opérationnel de l'entreprise.
+Les valeurs de la grille représentent des capacités de référence, pas des quotas individuels obligatoires par boutique.
 
-Le système devra gérer les états de commande, notamment :
+## 3.3. Calcul automatique des packages
 
-- CREATED
-- PENDING_CONFIRMATION
-- CONFIRMED
-- PROCESSING
-- READY
-- SHIPPED
-- DELIVERED
-- CANCELLED
-- REFUNDED
+Y-Shops doit disposer d'un moteur de dimensionnement commercial.
 
-Les transitions devront être contrôlées par la logique métier.
+Le commerçant peut indiquer :
 
-## 3.4. Intégration avec Y-Transit
+- Le nombre de boutiques souhaitées.
+- Le nombre total de produits à publier.
 
-Y-Shop devra être conçu pour pouvoir communiquer avec Y-Transit.
+Le système calcule automatiquement le package le moins coûteux satisfaisant les deux contraintes.
 
-Lorsqu'une entreprise accepte une commande nécessitant une livraison, elle pourra transmettre une demande au service Y-Transit.
+Exemple :
 
-L'intégration devra être réalisée par API, avec :
+Besoin exprimé :
+- Cinq boutiques.
+- Cent produits au total.
 
-- Identifiant de commande.
-- Identifiant de l'entreprise.
-- Adresse de collecte.
-- Adresse de livraison.
-- Informations sur le colis.
-- Informations nécessaires au destinataire.
-- État de la livraison.
-- Référence de suivi.
+Résultat :
+- Package Supérieur.
+- Cinq boutiques disponibles.
+- Cent produits disponibles.
+- Prix : 20 000 FCFA/mois.
 
-Y-Shop devra rester indépendant de Y-Transit.
+Le système peut également présenter les capacités restantes et proposer un package supérieur si le commerçant prévoit une croissance de son activité.
 
-Une entreprise pourra donc utiliser Y-Shop sans être obligée d'utiliser Y-Transit.
+## 3.4. Attribution et utilisation des capacités
 
----
+Les capacités ne sont pas attribuées définitivement à une boutique.
 
-# 4. Architecture local-first
+Le propriétaire peut :
 
-## 4.1. Principe général
-
-L'un des fondements majeurs de Y-Shop est de permettre à chaque entreprise de posséder une infrastructure opérationnelle locale.
-
-Chaque entreprise pourra disposer d'un ordinateur, mini-PC ou serveur local exécutant les services nécessaires à son fonctionnement.
-
-Cet ordinateur constituera le centre opérationnel local de l'entreprise.
-
-Les téléphones, ordinateurs, terminaux de caisse et autres appareils autorisés communiqueront avec ce serveur via le réseau local.
-
-Le serveur local sera responsable de la base de données opérationnelle, de l'authentification locale, des opérations métier, de la validation et de la synchronisation.
-
-## 4.2. Architecture locale recommandée
-
-```text
-                  ENTREPRISE
-                       |
-        +--------------+--------------+
-        |              |              |
-     Téléphones     Ordinateurs      POS
-        |              |              |
-        +--------------+--------------+
-                       |
-                  LAN / Wi-Fi
-                       |
-              LOCAL BUSINESS SERVER
-                       |
-        +--------------+--------------+
-        |              |              |
-     Flask API     PostgreSQL     Processing
-        |                             |
-        |                         Local AI
-        |                         Validation
-        |
-     Synchronisation
-        |
-        +----------------------+
-                               |
-                         INTERNET
-                               |
-                         Y-SHOP CLOUD
-                               |
-                     Boutique publique
-```
-
-Cette représentation décrit les responsabilités fonctionnelles. Le déploiement pourra être composé de plusieurs services Docker.
-
-## 4.3. Fonctionnement hors ligne
-
-En cas de perte de connexion Internet, l'entreprise devra continuer à pouvoir :
-
-- Enregistrer des ventes.
+- Créer une boutique.
 - Ajouter des produits.
-- Modifier ses informations internes.
-- Consulter les stocks locaux.
-- Gérer les employés.
-- Effectuer des inventaires.
-- Consulter ses historiques.
-- Enregistrer des commandes locales.
-- Utiliser son POS.
-- Soumettre des informations à la validation locale.
+- Répartir ses produits entre les boutiques.
+- Réorganiser cette répartition.
+- Désactiver une boutique.
+- Réactiver une boutique.
+- Modifier la visibilité de ses produits.
 
-Les opérations locales ne devront pas dépendre de la disponibilité de l'infrastructure centrale.
-
-La synchronisation reprendra automatiquement lorsque la connexion sera rétablie.
-
-## 4.4. Serveur local unique et accès multiappareils
-
-Dans la première version, une entreprise utilisera un serveur local centralisé.
-
-Les appareils ne devront pas partager directement un fichier SQLite ou une base de données sur le réseau.
-
-Ils devront passer par les API du serveur local.
-
-Cette architecture permet de centraliser les transactions, les permissions, la cohérence des données et la gestion des conflits.
-
-Une architecture multi-nœuds pourra être étudiée ultérieurement.
+Toute opération doit respecter les capacités cumulées disponibles.
 
 ---
 
-# 5. Système de synchronisation local-cloud
+# 4. Abonnements, renouvellements et expiration
 
-## 5.1. Objectif
+## 4.1. Paiement des packages
 
-La synchronisation doit permettre de transférer les informations pertinentes entre l'environnement local de l'entreprise et l'infrastructure centrale Y-Shop.
+Les packages en ligne sont payés au moment de leur souscription.
 
-Elle ne devra pas consister à envoyer directement et intégralement les fichiers des bases de données.
+Le commerçant achète un package et dispose de ses capacités pendant trente jours.
 
-Les échanges devront être réalisés à travers des événements métier et des opérations de synchronisation explicites.
+Il ne s'agit pas d'une facturation postpayée.
 
-## 5.2. Architecture événementielle
+## 4.2. Notifications d'expiration
 
-Le système devra intégrer un mécanisme de type Transactional Outbox.
+À l'approche de l'expiration, Y-Shops informe le commerçant.
 
-Chaque opération locale importante devra pouvoir générer un événement.
+Les notifications doivent être transmises par :
 
-Exemples :
+- Messagerie interne.
+- Notification mobile.
+- Email.
+- SMS, notamment pendant les dernières vingt-quatre heures.
 
-- PRODUCT_CREATED
-- PRODUCT_UPDATED
-- PRODUCT_SUBMITTED_FOR_VALIDATION
-- PRODUCT_VALIDATED
-- PRODUCT_REJECTED
-- STOCK_MOVEMENT_CREATED
-- ORDER_CREATED
-- ORDER_CONFIRMED
-- SALE_COMPLETED
-- EMPLOYEE_CREATED
-- STORE_UPDATED
+À l'expiration des trente jours, le commerçant reçoit son avis d'expiration et dispose d'un délai supplémentaire de vingt-quatre heures pour renouveler ou choisir un autre package.
 
-Les événements seront enregistrés localement dans la même transaction que l'opération métier correspondante lorsque cela est nécessaire.
+## 4.3. Retour automatique au package gratuit
 
-Un service de synchronisation pourra ensuite les transmettre au serveur central.
+En l'absence de renouvellement après le délai supplémentaire :
 
-## 5.3. Caractéristiques obligatoires
+- Le compte revient au package gratuit.
+- Une seule boutique reste active.
+- Les deux premiers produits créés restent publiés.
+- Les autres boutiques et produits ne sont pas supprimés.
+- Les capacités excédentaires sont désactivées ou masquées de la publication publique.
 
-Le système de synchronisation devra intégrer :
+La sélection est chronologique :
 
-- Identifiants UUID.
-- Identifiants d'entreprise.
-- Identifiants de périphérique.
-- Horodatages.
-- Versionnement des objets.
-- Détection des doublons.
-- Idempotence.
-- Accusés de réception.
-- Tentatives automatiques.
-- Backoff progressif.
-- Journal des synchronisations.
-- Détection des conflits.
-- Gestion des événements échoués.
-- Reprise après interruption.
+1. Première boutique créée.
+2. Deux premiers produits créés.
 
-Un événement déjà traité ne devra jamais produire une seconde opération métier lors d'une nouvelle transmission.
+Le propriétaire conserve la possibilité de gérer ses données, mais ne peut pas dépasser les capacités du package actif.
 
-## 5.4. Séparation des données synchronisées
+## 4.4. Réactivation après renouvellement
 
-Trois catégories principales seront définies.
+Lorsqu'un commerçant souscrit un package supérieur :
 
-**Données publiques :**
+- Les anciennes boutiques conservées sont automatiquement réactivées.
+- Les produits précédemment désactivés peuvent être remis en ligne.
+- Les capacités supplémentaires deviennent disponibles.
+- Le commerçant peut ensuite ajouter de nouvelles boutiques et de nouveaux produits.
 
-- Catalogue publié.
-- Descriptions.
-- Images publiées.
-- Prix publics.
-- Informations commerciales.
-- Informations publiques de la boutique.
+Les données ne doivent jamais être supprimées uniquement à cause d'une expiration d'abonnement.
 
-Elles seront synchronisées vers l'infrastructure centrale pour alimenter la vitrine.
+## 4.5. Cumul des packages simultanés
 
-**Données opérationnelles :**
+Un commerçant peut souscrire plusieurs packages avec des périodes de validité différentes.
 
-- Ventes.
-- Stocks.
-- Commandes.
-- Approvisionnements.
-- Transactions.
-- Factures.
+Les capacités de tous les packages actifs sont cumulées.
 
-Leur synchronisation sera contrôlée et sécurisée selon les besoins de l'entreprise.
+Exemple :
 
-**Données privées sensibles :**
+- Package A : cinq boutiques et cent produits.
+- Package B : dix boutiques et quatre cent cinquante produits.
 
-- Salaires.
-- Informations personnelles sensibles.
-- Documents internes.
-- Permissions détaillées.
-- Informations confidentielles.
-- Données commerciales stratégiques.
+Pendant leur période de chevauchement :
 
-Elles resteront locales par défaut, sauf nécessité métier explicite, autorisation et protection adaptée.
+- Quinze boutiques au maximum.
+- Cinq cent cinquante produits au maximum.
 
-La politique de synchronisation devra être configurable.
+Chaque package possède sa propre date de début et sa propre date d'expiration.
 
-## 5.5. Gestion des conflits
+À l'expiration du package A, ses capacités disparaissent du calcul et celles du package B restent disponibles.
 
-Le système devra distinguer les types de conflits.
-
-Exemples :
-
-- Deux modifications simultanées d'un produit.
-- Deux appareils modifiant la même quantité.
-- Modification locale et distante d'une information publique.
-- Mise à jour d'une commande pendant une interruption réseau.
-
-Il ne faudra pas appliquer une stratégie universelle du type « dernière modification gagnante ».
-
-Les conflits devront être traités selon la nature de l'objet.
-
-Pour les stocks, ventes et opérations financières, les événements métier et les règles transactionnelles devront primer sur les simples écrasements de valeurs.
+Si A est renouvelé, ses capacités sont à nouveau ajoutées.
 
 ---
 
-# 6. Validation intelligente par IA
+# 5. Gestion des boutiques
 
-## 6.1. Vision
+## 5.1. Création d'une boutique
 
-Y-Shop intégrera un système de validation intelligente fonctionnant sur l'infrastructure locale de l'entreprise.
+Chaque boutique possède :
 
-Son objectif sera de contrôler les informations soumises par les employés avant leur publication sur la plateforme centrale.
+- Un identifiant unique.
+- Un propriétaire.
+- Un nom commercial.
+- Une description.
+- Une identité visuelle.
+- Des coordonnées.
+- Une adresse ou une localisation.
+- Un catalogue de produits.
+- Une politique commerciale.
+- Une politique de remboursement.
+- Des utilisateurs autorisés.
+- Un QR code.
+- Des statistiques.
 
-Cette validation concernera notamment :
+La création d'une boutique consomme une capacité disponible du package.
 
-- Les articles.
-- Les images.
-- Les descriptions.
-- Les caractéristiques.
-- Les comptes.
+## 5.2. QR codes
+
+Chaque boutique reçoit automatiquement un QR code à sa création.
+
+Ce QR code permet d'accéder directement à la page publique de la boutique.
+
+L'application mobile doit permettre deux possibilités :
+
+1. Scanner directement le QR code.
+2. Charger une image contenant le QR code afin de le lire localement.
+
+Après lecture, l'utilisateur est redirigé vers la boutique correspondante.
+
+## 5.3. Visibilité
+
+Une boutique peut être :
+
+- Active et publique.
+- Active mais temporairement masquée.
+- Désactivée.
+- En attente de validation.
+- Archivée.
+
+La visibilité publique doit toujours respecter les capacités du package.
+
+---
+
+# 6. Gestion des produits
+
+Chaque produit possède notamment :
+
+- Un identifiant.
+- Un nom.
+- Une description.
+- Une ou plusieurs images.
+- Une catégorie.
+- Un prix.
+- Une quantité disponible, lorsque la gestion de stock est activée.
+- Un propriétaire ou une boutique de rattachement.
+- Une date de création.
+- Un état de publication.
+- Un historique de modifications.
+
+Les produits peuvent être publiés, masqués, désactivés ou archivés.
+
+## 6.1. Limites de publication
+
+La capacité globale du package s'applique à l'ensemble des produits publiés.
+
+Les produits désactivés ne doivent pas être comptabilisés comme produits publiés si la règle commerciale retenue définit explicitement leur exclusion.
+
+Le système doit cependant conserver leur historique et leurs données.
+
+## 6.2. Modification et verrouillage
+
+Seuls le propriétaire et le gérant sont autorisés à modifier les informations principales d'un produit.
+
+Une modification déclenche un verrouillage temporaire du produit.
+
+Pendant ce verrouillage :
+
+- Une deuxième modification concurrente est refusée ou mise en attente.
+- Les autres appareils ne peuvent pas écraser silencieusement les changements.
+- Le verrou est libéré après validation ou annulation de l'opération.
+
+Le système doit conserver un historique des modifications.
+
+---
+
+# 7. Fournisseurs, grossistes et revendeurs
+
+Y-Shops doit permettre la création de différents types de comptes commerciaux.
+
+Les catégories principales sont :
+
+- Fournisseur.
+- Grossiste.
+- Revendeur ou boutique classique.
+
+Chaque type de compte possède des informations adaptées à son activité.
+
+## 7.1. Fournisseurs
+
+Un fournisseur peut présenter les produits qu'il propose aux commerçants.
+
+Il peut notamment définir :
+
+- Les produits disponibles.
+- Les prix.
+- Les conditions de vente.
+- Les quantités disponibles.
+- Les conditions de livraison.
 - Les informations commerciales.
-- Les documents soumis.
-- Les incohérences entre différents champs.
 
-Le système devra fonctionner même lorsque l'entreprise n'a pas accès à Internet.
+## 7.2. Grossistes
 
-## 6.2. Principe de fonctionnement
+Un grossiste propose des produits en quantités importantes.
 
-Une information soumise par un employé ne sera pas immédiatement publiée.
+Il peut définir des conditions particulières de commande et de tarification.
 
-Elle passera par un circuit de validation.
+## 7.3. Quantités minimales de commande
 
-Exemple : un employé ajoute un produit depuis son téléphone.
+Les quantités minimales sont définies par chaque fournisseur ou boutique selon sa politique commerciale.
 
-1. Le téléphone transmet les informations à l'API locale lorsqu'il est connecté au réseau de l'entreprise.
-2. Le serveur local enregistre la proposition.
-3. La proposition reçoit un état d'attente.
-4. Le moteur Processing récupère la tâche.
-5. Le moteur applique les contrôles déterministes.
-6. Le modèle IA analyse les informations textuelles et visuelles.
-7. Le système produit un rapport de validation.
-8. La logique métier détermine le résultat.
-9. Le responsable peut intervenir si nécessaire.
-10. Les informations approuvées deviennent éligibles à la synchronisation publique.
-11. Le serveur central reçoit les données et les rend visibles lorsque leur publication est confirmée.
-
-Si un employé soumet une information depuis l'extérieur du réseau local, le système devra utiliser un mécanisme sécurisé de relais ou de mise en attente cloud. Le serveur local récupérera ensuite la proposition pour validation. Le relais cloud ne devra jamais rendre automatiquement cette proposition publique.
-
-## 6.3. Contrôles déterministes
-
-Tous les contrôles ne doivent pas dépendre d'un modèle IA.
-
-Le code métier devra vérifier :
-
-- La présence des champs obligatoires.
-- Le format des informations.
-- La validité des identifiants.
-- Les permissions de l'utilisateur.
-- Les formats de prix.
-- Les règles de quantité.
-- Les contraintes de catégories.
-- Les doublons.
-- Les règles de publication.
-- Les cohérences comptables calculables.
-- Les contraintes de sécurité.
-
-Ces contrôles doivent être déterministes et reproductibles.
-
-## 6.4. Contrôles assistés par IA
-
-Le modèle IA pourra effectuer :
-
-**Analyse textuelle :**
-- Cohérence entre le titre et la description.
-- Détection des informations contradictoires.
-- Identification des descriptions trompeuses ou incohérentes.
-- Classification des produits.
-- Détection des informations manquantes.
-
-**Analyse visuelle :**
-- Cohérence entre la photo et le produit déclaré.
-- Identification de la catégorie visuelle.
-- Détection d'images inutilisables.
-- Détection de plusieurs objets incompatibles avec la description.
-- Vérification de la qualité générale de l'image.
-
-**Analyse multimodale :**
-- Comparaison du texte et de l'image.
-- Vérification de la cohérence des caractéristiques.
-- Détection des contradictions entre plusieurs informations.
-
-**Analyse de comptes :**
-- Détection de champs incohérents.
-- Vérification de la complétude.
-- Identification de situations nécessitant un contrôle supplémentaire.
-
-L'IA ne devra toutefois pas être considérée comme une preuve d'identité, d'authenticité ou de propriété d'un article.
-
-La vérification d'identité, des coordonnées et des droits d'accès devra reposer sur des mécanismes dédiés : vérification par email, téléphone, documents, règles d'autorisation et intervention humaine lorsque nécessaire.
-
-## 6.5. États de validation
-
-Le cycle de vie devra distinguer les états suivants :
-
-- DRAFT : brouillon.
-- PENDING_LOCAL_VALIDATION : en attente de validation locale.
-- PROCESSING : traitement en cours.
-- NEEDS_REVIEW : intervention humaine nécessaire.
-- VALIDATED_LOCAL : validation locale réussie.
-- REJECTED : validation refusée.
-- PENDING_CLOUD_SYNC : validation réussie, synchronisation en attente.
-- SYNC_FAILED : échec de synchronisation.
-- PUBLISHED : publication confirmée.
-- ARCHIVED : information archivée.
-
-Il est essentiel de distinguer la validation locale de la publication effective.
-
-Une information peut être validée alors que l'entreprise est hors ligne. Elle ne devient publique qu'après confirmation de sa publication centrale.
-
-## 6.6. Rapport de validation
-
-Chaque traitement devra produire un rapport structuré.
-
-Exemple conceptuel :
-
-```json
-{
-  "validation_id": "uuid",
-  "entity_type": "product",
-  "entity_id": "uuid",
-  "status": "NEEDS_REVIEW",
-  "checks": {
-    "required_fields": "PASSED",
-    "text_coherence": "PASSED",
-    "image_coherence": "UNCERTAIN",
-    "category_consistency": "PASSED"
-  },
-  "issues": [
-    {
-      "code": "IMAGE_DESCRIPTION_UNCERTAIN",
-      "severity": "WARNING",
-      "message": "La correspondance entre la photo et la description nécessite une vérification."
-    }
-  ],
-  "model_version": "configured-model-version",
-  "created_at": "ISO-8601"
-}
-```
-
-Ce format est illustratif. Le schéma définitif devra être versionné.
-
-## 6.7. Human-in-the-loop
-
-L'IA ne devra pas avoir systématiquement le dernier mot.
-
-Lorsqu'elle rencontre une situation incertaine, elle devra transmettre le dossier à un responsable.
-
-Le responsable pourra :
-
-- Accepter.
-- Refuser.
-- Demander une correction.
-- Demander une nouvelle image.
-- Ajouter un commentaire.
-
-Toutes les décisions devront être enregistrées.
-
-## 6.8. Modèles IA interchangeables
-
-Y-Shop ne devra pas être dépendant d'un seul modèle ou d'un seul moteur d'inférence.
-
-Le moteur de validation devra pouvoir communiquer avec différents fournisseurs de modèles, notamment des moteurs locaux compatibles avec une API de type OpenAI.
-
-La configuration devra permettre de définir :
-
-- Le modèle de conversation ou d'analyse textuelle.
-- Le modèle multimodal.
-- Le moteur d'inférence.
-- Les paramètres de génération.
-- Les limites de ressources.
-- Les délais d'exécution.
-- Les politiques de traitement.
-- Les seuils de décision.
-
-Le système devra supporter plusieurs profils matériels :
-
-1. Profil léger : contrôles déterministes et modèle compact.
-2. Profil standard : modèle multimodal local.
-3. Profil avancé : matériel plus puissant et modèles plus performants.
-
-Le matériel de l'entreprise ne devra pas imposer une architecture logicielle différente.
+Y-Shops doit présenter ces conditions avant la validation d'une commande.
 
 ---
 
-# 7. Architecture technique et infrastructure Docker
-
-## 7.1. Vue d'ensemble
-
-La première infrastructure de développement sera organisée autour de cinq conteneurs principaux :
-
-1. `yshop-backend` : API Flask et logique métier.
-2. `yshop-postgres` : base relationnelle PostgreSQL.
-3. `yshop-arango` : base orientée graphes et documents ArangoDB.
-4. `yshop-seaweedfs` : stockage des fichiers et objets.
-5. `yshop-processing` : traitement asynchrone et validation.
-
-Chaque conteneur devra avoir une responsabilité claire.
-
-Les services devront communiquer au travers d'un réseau Docker privé.
-
-## 7.2. Conteneur Flask Backend
-
-**Nom :** `yshop-backend`
-
-**Technologie :** Python / Flask.
-
-Ce conteneur sera le point d'entrée applicatif de Y-Shop.
-
-Il devra exposer une API REST versionnée.
-
-Responsabilités :
-
-- Authentification.
-- Autorisation.
-- Gestion des entreprises.
-- Gestion des établissements.
-- Gestion des employés.
-- Gestion des produits.
-- Gestion des catégories.
-- Gestion des stocks.
-- Gestion des commandes.
-- Gestion des ventes.
-- Gestion des fournisseurs.
-- Gestion des clients.
-- Gestion des demandes de validation.
-- Gestion des publications.
-- Gestion des synchronisations.
-- Gestion des fichiers.
-- Gestion des événements métier.
-
-Le backend ne devra pas exécuter directement les traitements lourds d'IA dans les requêtes HTTP.
-
-Il devra enregistrer les tâches et les transmettre au conteneur Processing.
-
-### Organisation interne recommandée
-
-```text
-backend/
-├── app/
-│   ├── __init__.py
-│   ├── config/
-│   ├── extensions/
-│   ├── api/
-│   │   └── v1/
-│   ├── auth/
-│   ├── businesses/
-│   ├── stores/
-│   ├── employees/
-│   ├── products/
-│   ├── inventory/
-│   ├── suppliers/
-│   ├── customers/
-│   ├── sales/
-│   ├── orders/
-│   ├── finance/
-│   ├── validation/
-│   ├── publication/
-│   ├── synchronization/
-│   ├── storage/
-│   ├── events/
-│   ├── services/
-│   ├── repositories/
-│   └── common/
-├── migrations/
-├── tests/
-├── requirements.txt
-├── Dockerfile
-└── run.py
-```
-
-Cette organisation est indicative et pourra évoluer en fonction de la complexité des modules.
-
-## 7.3. PostgreSQL
-
-**Nom :** `yshop-postgres`
-
-PostgreSQL sera la base relationnelle principale.
-
-Il contiendra les données nécessitant des relations structurées, des transactions et des contraintes d'intégrité.
-
-Domaines principaux :
-
-- Entreprises.
-- Établissements.
-- Utilisateurs.
-- Employés.
-- Rôles.
-- Permissions.
-- Produits.
-- Variantes.
-- Catégories.
-- Stocks.
-- Mouvements.
-- Fournisseurs.
-- Clients.
-- Commandes.
-- Ventes.
-- Paiements.
-- Factures.
-- Dépenses.
-- Recettes.
-- Événements de synchronisation.
-- Tâches de validation.
-- Journaux d'audit.
+# 8. Partage contractuel de produits entre boutiques
 
-PostgreSQL sera la source de vérité transactionnelle pour les données métier structurées.
+Y-Shops doit permettre à deux boutiques de partager des produits selon un accord explicite.
 
-Les transactions importantes devront utiliser les mécanismes transactionnels de PostgreSQL.
+## 8.1. Processus de partage
 
-L'accès à la base devra être réalisé depuis les services autorisés, et non directement depuis les clients.
+1. La boutique A sélectionne un produit ou plusieurs produits.
+2. Elle adresse une demande à la boutique B.
+3. La boutique B reçoit une notification.
+4. Elle consulte les conditions proposées.
+5. Elle accepte ou refuse.
+6. En cas d'acceptation, le partage est enregistré.
+7. Les produits concernés deviennent disponibles dans le périmètre autorisé.
 
-## 7.4. ArangoDB
+Le partage ne doit jamais être effectué sans acceptation du destinataire.
 
-**Nom :** `yshop-arango`
+## 8.2. Respect des packages
 
-ArangoDB sera utilisé pour les données orientées documents et graphes lorsque leur structure apporte une réelle valeur.
+Le partage est soumis aux capacités du destinataire.
 
-Il pourra notamment servir à représenter :
+Exemple :
 
-- Les relations entre entreprises.
-- Les relations entre établissements.
-- Les relations entre produits et catégories.
-- Les relations entre produits et caractéristiques.
-- Les relations entre fournisseurs et catalogues.
-- Les relations entre clients et interactions commerciales.
-- Les associations entre objets métier.
-- Les structures hiérarchiques complexes.
-- Les relations de recommandation.
+Une boutique possède une capacité globale de quarante-cinq produits.
 
-ArangoDB permettra de représenter des relations complexes et de réaliser des traversées de graphes.
-
-Il ne devra pas devenir une seconde source de vérité transactionnelle pour les ventes et les stocks.
-
-Les responsabilités entre PostgreSQL et ArangoDB devront être explicites.
-
-Lorsqu'une donnée relationnelle est représentée dans ArangoDB, les mécanismes de synchronisation entre les deux bases devront garantir la cohérence nécessaire.
-
-L'utilisation d'ArangoDB devra être justifiée par les besoins fonctionnels. Les données simples et fortement transactionnelles resteront dans PostgreSQL.
-
-## 7.5. SeaweedFS
-
-**Nom :** `yshop-seaweedfs`
-
-SeaweedFS sera utilisé pour le stockage des fichiers et objets.
-
-Il ne s'agit pas d'une base de données métier supplémentaire, mais d'un système de stockage distribué de fichiers.
-
-Il accueillera notamment :
-
-- Images de produits.
-- Images des boutiques.
-- Logos.
-- Documents commerciaux.
-- Factures PDF.
-- Reçus.
-- Documents fournisseurs.
-- Pièces jointes.
-- Médias soumis à validation.
-- Images originales et images optimisées.
-- Documents d'archives.
-
-Les fichiers ne devront pas être stockés directement dans PostgreSQL ou ArangoDB.
-
-Les bases de données conserveront les métadonnées et les références vers les objets.
-
-### Organisation logique
-
-```text
-yshop/
-├── businesses/
-│   └── {business_id}/
-│       ├── products/
-│       │   └── {product_id}/
-│       │       ├── originals/
-│       │       ├── optimized/
-│       │       └── validation/
-│       ├── storefront/
-│       ├── documents/
-│       ├── invoices/
-│       └── archives/
-```
+Elle en utilise déjà vingt.
 
-Cette organisation représente une convention logique. Les objets seront identifiés par des clés uniques et associés à leur propriétaire dans les métadonnées.
+Il lui reste donc vingt-cinq capacités disponibles.
 
-Les fichiers devront être protégés par des politiques d'accès.
+Si une autre boutique lui propose quarante produits :
 
-Les médias en attente de validation ne devront pas être accessibles publiquement.
+- Les vingt-cinq premiers produits admissibles peuvent être intégrés.
+- Les quinze autres ne peuvent pas être intégrés tant que le destinataire n'augmente pas sa capacité.
 
-Les URL publiques ne seront générées qu'après publication autorisée.
+Le système doit afficher clairement cette limite avant la validation.
 
-## 7.6. Conteneur Processing
+## 8.3. Traçabilité contractuelle
 
-**Nom :** `yshop-processing`
+Chaque partage conserve :
 
-Ce conteneur sera indépendant du backend Flask.
+- L'identité des deux boutiques.
+- Les produits concernés.
+- La date de la demande.
+- La décision du destinataire.
+- Les conditions acceptées.
+- La date d'activation.
+- L'état du partage.
 
-Il constituera le moteur d'exécution des traitements asynchrones de Y-Shop.
-
-Il devra permettre de traiter des opérations qui ne doivent pas bloquer les requêtes HTTP.
-
-Responsabilités :
-
-- Validation des produits.
-- Analyse textuelle.
-- Analyse d'images.
-- Analyse multimodale.
-- Extraction de métadonnées.
-- Optimisation d'images.
-- Génération de miniatures.
-- Traitement de documents.
-- Contrôles de cohérence.
-- Exécution des tâches de synchronisation.
-- Traitement des événements.
-- Génération de rapports.
-- Traitement des opérations périodiques.
-
-### Architecture interne
-
-```text
-processing/
-├── app/
-│   ├── __init__.py
-│   ├── config/
-│   ├── workers/
-│   ├── queues/
-│   ├── tasks/
-│   ├── validation/
-│   │   ├── deterministic/
-│   │   ├── text/
-│   │   ├── image/
-│   │   ├── multimodal/
-│   │   └── reports/
-│   ├── ai/
-│   │   ├── providers/
-│   │   ├── clients/
-│   │   ├── models/
-│   │   └── adapters/
-│   ├── media/
-│   ├── documents/
-│   ├── synchronization/
-│   ├── events/
-│   ├── monitoring/
-│   └── common/
-├── tests/
-├── requirements.txt
-└── Dockerfile
-```
-
-### Fonctionnement
-
-Le backend enregistre une tâche de traitement.
-
-Le système de traitement la récupère dans une file de tâches, exécute les opérations nécessaires et transmet le résultat au backend.
-
-Le traitement devra être :
-
-- Asynchrone.
-- Reprenable.
-- Traçable.
-- Idempotent lorsque possible.
-- Limité en ressources.
-- Configurable.
-- Observable.
-
-Le mécanisme de file de tâches pourra être basé sur Redis avec Celery ou une autre solution adaptée.
-
-Redis, s'il est retenu, constituera un service d'infrastructure complémentaire et non une nouvelle base métier.
-
-Pour la première version, une file persistante pourra également être construite autour de PostgreSQL, notamment à partir des tâches et événements enregistrés transactionnellement.
-
-Le choix définitif du broker devra être réalisé lors de l'initialisation technique.
-
-### Indépendance du moteur IA
-
-Le conteneur Processing ne devra pas embarquer obligatoirement le modèle lui-même.
-
-Il devra pouvoir appeler un moteur d'inférence local ou distant.
-
-Exemples :
-
-- RustingStrata.
-- Un serveur compatible avec l'API OpenAI.
-- Un moteur multimodal local.
-- Un moteur d'inférence externe autorisé.
-
-Le moteur pourra être exécuté sur le même ordinateur ou sur une machine GPU distincte.
-
-Les traitements classiques devront rester fonctionnels même si le moteur IA est indisponible.
+La fin d'un partage doit être gérée sans supprimer les données historiques.
 
 ---
 
-# 8. Architecture des conteneurs
+# 9. Gestion commerciale et comptabilité locale
 
-## 8.1. Organisation Docker initiale
+## 9.1. Objectif
 
-```text
-Y-Shop/
-│
-├── backend/
-│
-├── processing/
-│
-├── infrastructure/
-│   ├── postgres/
-│   ├── arango/
-│   └── seaweedfs/
-│
-├── docker-compose.yml
-├── .env.example
-├── .dockerignore
-├── .gitignore
-│
-├── storage/
-│   ├── postgres/
-│   ├── arango/
-│   └── seaweedfs/
-│
-├── scripts/
-│
-├── docs/
-│
-└── README.md
-```
+La gestion locale doit permettre à un commerçant de suivre l'intégralité de son activité commerciale.
 
-Les répertoires de données persistantes devront être séparés du code applicatif.
+Chaque boutique possède une comptabilité propre.
 
-Les données ne devront pas disparaître lors de la reconstruction des conteneurs.
+Le propriétaire peut disposer d'une vue consolidée sur plusieurs boutiques.
 
-## 8.2. Services Docker
+## 9.2. Gestion des ventes
 
-| Service | Responsabilité | Technologie |
-|---|---|---|
-| yshop-backend | API et logique métier | Flask |
-| yshop-postgres | Données relationnelles | PostgreSQL |
-| yshop-arango | Documents et graphes | ArangoDB |
-| yshop-seaweedfs | Fichiers et médias | SeaweedFS |
-| yshop-processing | Traitements asynchrones | Python |
-| Broker éventuel | Files de tâches | Redis ou équivalent |
+Le système doit enregistrer :
 
-Chaque service devra disposer de :
-
-- Son propre Dockerfile lorsque nécessaire.
-- Ses variables d'environnement.
-- Ses volumes persistants.
-- Ses contrôles de santé.
-- Ses politiques de redémarrage.
-- Ses limites de ressources.
-- Ses dépendances réseau.
-
-Les versions des images devront être explicitement fixées pour assurer la reproductibilité des déploiements.
-
-## 8.3. Réseau Docker
-
-Les services internes communiqueront sur un réseau privé Docker.
-
-Le backend pourra accéder aux bases de données et au stockage.
-
-Processing pourra accéder aux services nécessaires à ses traitements.
-
-Les bases de données et les services internes ne devront pas être exposés publiquement.
-
-Seuls les points d'entrée explicitement nécessaires devront être publiés sur l'hôte.
-
-## 8.4. Configuration
-
-Les informations sensibles ne devront jamais être inscrites en dur dans les sources.
-
-Le fichier `.env.example` devra documenter les variables nécessaires sans contenir de véritables secrets.
-
-Exemples de catégories :
-
-- Configuration Flask.
-- URL PostgreSQL.
-- Configuration ArangoDB.
-- Configuration SeaweedFS.
-- Configuration des files de tâches.
-- URL du moteur IA.
-- Paramètres de synchronisation.
-- Identifiants d'entreprise et d'environnement lorsque nécessaires.
-
-Les secrets réels devront être gérés hors du dépôt Git.
-
----
-
-# 9. Modèle de données et séparation des responsabilités
-
-## 9.1. Multi-entreprise
-
-Y-Shop devra être conçu dès le départ comme une plateforme multi-entreprise.
-
-Une entreprise ne devra jamais pouvoir consulter les données d'une autre entreprise sans autorisation explicite.
-
-Les principales entités devront être associées à un `business_id`.
-
-Le système devra intégrer une séparation stricte des données entre tenants.
-
-Les vérifications d'autorisation devront être effectuées côté serveur, indépendamment des informations fournies par le client.
-
-## 9.2. Multi-établissements
-
-Une entreprise pourra posséder :
-
-- Un siège.
-- Plusieurs magasins.
-- Plusieurs entrepôts.
-- Plusieurs points de vente.
-- Plusieurs équipes.
-- Plusieurs responsables.
-
-Les stocks, ventes et opérations devront pouvoir être rattachés à un établissement.
-
-Les responsables autorisés pourront disposer d'une vision consolidée de l'entreprise.
-
-## 9.3. Identifiants
-
-Les objets métier devront utiliser des identifiants uniques, de préférence UUID.
-
-Les identifiants devront être compatibles avec le fonctionnement hors ligne et la synchronisation entre différents systèmes.
-
-## 9.4. Historisation
-
-Les opérations sensibles devront conserver :
-
-- L'identifiant de l'acteur.
+- Les produits vendus.
+- Les quantités.
+- Les prix unitaires.
+- Les remises.
+- Les montants totaux.
+- Les clients.
+- Le vendeur responsable.
+- Le mode de paiement.
+- Le statut du paiement.
 - La date et l'heure.
-- L'objet concerné.
-- L'action réalisée.
-- L'état précédent lorsque nécessaire.
-- Le nouvel état.
-- L'origine de l'opération.
-- L'identifiant du périphérique.
-- Les informations de traçabilité.
 
-Les journaux d'audit ne devront pas être modifiables par les utilisateurs ordinaires.
+Les ventes peuvent être payées immédiatement ou à crédit selon les règles de la boutique.
 
----
+Une vente à crédit doit être distinguée d'un encaissement effectif.
 
-# 10. Sécurité
+## 9.3. Gestion des achats
 
-La sécurité doit être intégrée dès la première version.
+Chaque achat doit être enregistré avec :
 
-## 10.1. Authentification
+- Le fournisseur.
+- Les produits achetés.
+- Les quantités.
+- Les prix.
+- Le montant total.
+- Les dates.
+- Le mode de paiement.
+- Le justificatif correspondant.
 
-Le système devra prendre en charge :
+## 9.4. Factures et justificatifs
 
-- Authentification des utilisateurs.
-- Gestion des sessions.
-- Renouvellement des jetons.
-- Révocation des sessions.
-- Vérification des adresses email.
-- Vérification des numéros de téléphone lorsque nécessaire.
-- Récupération de compte.
-- Protection contre les tentatives répétées.
+Les commerçants doivent pouvoir conserver les factures d'achat sous forme :
 
-## 10.2. Autorisation
+- D'images.
+- De fichiers PDF.
+- De documents numérisés.
 
-Le système devra utiliser un modèle RBAC (Role-Based Access Control), complété si nécessaire par des règles d'accès contextuelles.
+Chaque facture doit être associée aux achats concernés et, lorsque cela est pertinent, aux produits correspondants.
 
-Exemples de rôles :
+Le système doit permettre de retrouver rapidement une facture à partir d'un produit, d'un achat ou d'un fournisseur.
 
-- Business Owner.
-- Business Administrator.
-- Store Manager.
-- Inventory Manager.
-- Sales Manager.
-- Cashier.
-- Accountant.
-- Employee.
-- Auditor.
+## 9.5. Dépenses et recettes
 
-Les permissions devront être granulaires.
+Toutes les recettes et dépenses doivent être enregistrées.
 
-## 10.3. Protection des communications
+Le système doit permettre de distinguer :
 
-Les communications distantes devront utiliser HTTPS.
+- Les ventes encaissées.
+- Les ventes non encore encaissées.
+- Les achats payés.
+- Les achats restant à payer.
+- Les dépenses d'exploitation.
+- Les versements du propriétaire.
+- Les transferts entre comptes.
+- Les autres mouvements financiers.
 
-Les communications entre le téléphone d'un employé et le serveur local devront également être sécurisées, notamment lorsque le réseau local n'est pas entièrement maîtrisé.
+## 9.6. Rapports comptables
 
-Les connexions distantes au serveur local devront passer par des mécanismes sécurisés, tels qu'un tunnel ou une connexion sortante authentifiée.
+Chaque boutique doit disposer de rapports :
 
-Aucun accès direct non sécurisé à l'API locale ne devra être autorisé depuis Internet.
+- Journaliers.
+- Hebdomadaires.
+- Mensuels.
+- Périodiques personnalisés.
 
-## 10.4. Protection des données
-
-Les données sensibles devront être protégées au repos et en transit.
-
-Les fichiers privés ne devront pas être servis directement depuis un stockage public.
-
-Les sauvegardes devront être chiffrées lorsque nécessaire.
-
-Les opérations de suppression, d'export et de restauration devront être contrôlées.
+Le propriétaire peut consulter les résultats d'une boutique ou obtenir une vue consolidée de plusieurs boutiques.
 
 ---
 
-# 11. Sauvegarde et récupération
+# 10. Comptabilité vérifiable et traçabilité cryptographique
 
-Une entreprise ne doit pas perdre ses données à la suite d'une panne de son serveur local.
+## 10.1. Principe
 
-Le système devra prévoir :
+Y-Shops adopte une approche inspirée de la blockchain, sans imposer une blockchain distribuée.
 
-- Sauvegardes PostgreSQL.
-- Sauvegardes ArangoDB.
-- Sauvegardes des objets SeaweedFS.
-- Sauvegardes des configurations.
-- Historique des sauvegardes.
-- Vérification de l'intégrité.
-- Procédures de restauration.
-- Copie externe sécurisée.
-- Surveillance des échecs.
+La comptabilité repose sur un journal d'événements traçable et un mécanisme de vérification cryptographique.
 
-Les sauvegardes locales devront pouvoir être transférées vers une destination externe autorisée.
+Chaque opération doit être conservée de manière à pouvoir reconstituer l'état comptable de la boutique.
 
-La réplication ou la sauvegarde cloud ne devra pas remplacer les sauvegardes restaurables.
+## 10.2. Enregistrement des événements
 
-Des tests réguliers de restauration seront nécessaires.
+Les opérations suivantes doivent produire des événements :
 
----
+- Vente.
+- Achat.
+- Dépense.
+- Encaissement.
+- Versement.
+- Mouvement de stock.
+- Création d'une créance.
+- Règlement d'une dette.
+- Correction comptable.
+- Annulation autorisée.
 
-# 12. API et conventions
+Chaque événement contient notamment :
 
-## 12.1. Versionnement
+- Un identifiant unique.
+- Une date et une heure.
+- L'utilisateur responsable.
+- Le type d'opération.
+- Les données financières.
+- Une référence à l'opération précédente lorsque nécessaire.
 
-L'API sera versionnée.
+## 10.3. Contrôle permanent
 
-Préfixe initial :
+Les écritures doivent être équilibrées selon les principes de la comptabilité en partie double.
 
-`/api/v1/`
+Le système vérifie les mouvements en temps réel et réalise des contrôles consolidés.
 
-Les contrats d'API devront être documentés.
+À minuit, une clôture journalière est effectuée.
 
-Une modification incompatible devra entraîner une évolution de version ou une stratégie de compatibilité explicite.
+Elle compare :
 
-## 12.2. Domaines API
+- L'état initial.
+- Les opérations de la journée.
+- L'état final théorique.
+- Les soldes déclarés.
+- Les mouvements de stock.
 
-Première proposition de regroupement :
+## 10.4. Empreintes cryptographiques
 
-```text
-/api/v1/auth
-/api/v1/businesses
-/api/v1/stores
-/api/v1/employees
-/api/v1/roles
-/api/v1/products
-/api/v1/categories
-/api/v1/inventory
-/api/v1/suppliers
-/api/v1/customers
-/api/v1/orders
-/api/v1/sales
-/api/v1/finance
-/api/v1/pos
-/api/v1/media
-/api/v1/validation
-/api/v1/publication
-/api/v1/synchronization
-/api/v1/events
-/api/v1/reports
-```
+Chaque événement est associé à une empreinte cryptographique.
 
-Les routes publiques devront être séparées logiquement des routes internes.
+Les empreintes sont liées chronologiquement afin de détecter toute modification rétroactive.
 
-Exemples :
+La clôture journalière est signée et son empreinte finale est conservée indépendamment.
 
-```text
-/api/v1/public/stores/{store_slug}
-/api/v1/public/stores/{store_slug}/products
-/api/v1/public/products/{product_id}
-```
+## 10.5. Gestion des anomalies
 
-Ces routes ne devront retourner que les données explicitement publiées.
+En cas d'incohérence :
 
-## 12.3. Contrats et documentation
+1. Le système identifie l'écart.
+2. Il recherche les opérations concernées.
+3. Il génère un rapport d'anomalie.
+4. Il notifie le gérant et le propriétaire.
+5. Il conserve l'anomalie dans l'historique.
+6. Il attend une justification ou une correction autorisée.
 
-Le backend devra produire une documentation OpenAPI.
+Aucune correction ne doit effacer l'opération initiale.
 
-Les réponses API devront adopter un format cohérent.
+Toute correction produit une nouvelle écriture liée à l'opération d'origine.
 
-Les erreurs devront comporter des codes identifiables, des messages explicites et des informations de diagnostic adaptées.
+## 10.6. Versements du propriétaire
 
-Les informations sensibles ne devront jamais être incluses dans les réponses d'erreur.
+Le propriétaire peut déclarer les versements qu'il récupère.
 
----
+Il indique notamment :
 
-# 13. Observabilité et supervision
+- Le montant.
+- La date.
+- Le compte concerné.
+- Le mode de versement.
+- Le justificatif éventuel.
 
-Y-Shop devra intégrer des mécanismes de supervision.
+Le système distingue un versement du propriétaire d'une nouvelle recette commerciale.
 
-Les composants devront pouvoir être surveillés individuellement.
-
-Indicateurs recommandés :
-
-- Disponibilité du backend.
-- Temps de réponse des API.
-- Nombre de tâches en attente.
-- Nombre de traitements en cours.
-- Nombre de validations réussies.
-- Nombre de validations refusées.
-- Nombre de dossiers nécessitant une intervention humaine.
-- Nombre de synchronisations en attente.
-- Nombre de synchronisations échouées.
-- Utilisation CPU.
-- Utilisation RAM.
-- Utilisation GPU.
-- Espace disque disponible.
-- État des bases de données.
-- État du stockage.
-
-Les journaux devront être structurés et inclure des identifiants de corrélation permettant de suivre une opération entre plusieurs services.
+Les confirmations disponibles auprès des prestataires de paiement peuvent être rapprochées de ces déclarations.
 
 ---
 
-# 14. Extensibilité sectorielle
+# 11. Politiques commerciales, remboursements et conditions de vente
 
-Y-Shop devra être capable de s'adapter à plusieurs secteurs d'activité.
+Chaque boutique est responsable de ses propres conditions commerciales.
 
-Les modules génériques constitueront le noyau commun.
+Le propriétaire ou le gérant peut définir :
 
-Des extensions spécialisées pourront ensuite être ajoutées.
+- Les conditions générales de vente.
+- Les conditions de livraison.
+- Les quantités minimales.
+- Les délais de remboursement.
+- Les conditions d'annulation.
+- Les conditions de retour.
+- Les exclusions éventuelles.
 
-Exemples :
+Ces règles doivent être présentées au client avant la validation de son achat.
 
-**Commerce général :**
-- Produits.
-- Catégories.
-- Stocks.
-- Caisse.
-- Commandes.
-
-**Restauration :**
-- Menus.
-- Recettes.
-- Ingrédients.
-- Gestion des tables.
-- Commandes de cuisine.
-- Gestion des préparations.
-
-**Habillement :**
-- Tailles.
-- Couleurs.
-- Variantes.
-- Collections.
-
-**Électronique :**
-- Références techniques.
-- Numéros de série.
-- Garanties.
-- Accessoires.
-
-**Grossistes et distributeurs :**
-- Tarifs professionnels.
-- Quantités minimales.
-- Commandes en volume.
-- Gestion des clients professionnels.
-
-**Pharmacies et produits réglementés :**
-- Gestion de lots.
-- Dates de péremption.
-- Traçabilité.
-- Contrôles réglementaires spécifiques.
-
-Les fonctionnalités réglementées devront être conçues selon les exigences du pays et du secteur. Leur présence dans le catalogue ne signifie pas que Y-Shop sera automatiquement conforme à toutes les réglementations applicables.
+Y-Shops fournit les mécanismes de gestion et de présentation de ces politiques, mais chaque boutique définit sa propre politique dans le respect des règles applicables.
 
 ---
 
-# 15. Architecture logique globale
+# 12. Comptes, utilisateurs et permissions
 
-La plateforme complète pourra être représentée ainsi :
+Y-Shops doit gérer plusieurs niveaux d'accès.
 
-```text
-                       Y-SHOP CLOUD
-                            |
-            +---------------+---------------+
-            |               |               |
-       Public Store     Central API     Synchronization
-            |               |               |
-            +---------------+---------------+
-                            |
-                     Business Local
-                            |
-              +-------------+-------------+
-              |             |             |
-          Flask API     PostgreSQL    ArangoDB
-              |                           |
-              |                        Relations
-              |
-        +-----+------------------+
-        |                        |
-   SeaweedFS                 Processing
-        |                        |
-     Médias              +-------+-------+
-                         |       |       |
-                       Rules   AI      Media
-                         |       |       |
-                         +-------+-------+
-                                 |
-                          Validation Engine
-                                 |
-                          Publication Control
-```
+## 12.1. Propriétaire
 
-L'architecture centrale et l'architecture locale devront partager des contrats de données et des règles métier compatibles.
+Le propriétaire possède les droits principaux sur son activité.
 
-Cependant, les deux environnements ne devront pas être obligés d'avoir exactement les mêmes ressources matérielles ou la même topologie de déploiement.
+Il peut :
 
----
+- Créer et gérer plusieurs boutiques.
+- Nommer des gérants.
+- Recruter des vendeurs.
+- Consulter toutes les informations de ses boutiques.
+- Consulter les rapports comptables.
+- Modifier les produits.
+- Gérer les packages.
+- Définir les politiques commerciales.
+- Consulter les rémunérations et dépenses.
+- Gérer les permissions.
 
-# 16. Organisation du développement
+## 12.2. Gérant
 
-Le projet sera développé progressivement.
+Le gérant est responsable d'une boutique particulière.
 
-Il est important de ne pas commencer par implémenter simultanément tous les modules fonctionnels.
+Il dispose d'un accès global aux informations de cette boutique.
 
-La priorité sera de construire un socle technique fiable.
+Il peut notamment :
 
-## Phase 1 — Infrastructure fondamentale
+- Consulter les ventes.
+- Gérer les produits.
+- Modifier les informations commerciales.
+- Gérer le stock.
+- Consulter la comptabilité.
+- Consulter les rapports.
+- Superviser les vendeurs.
+- Consulter les anomalies comptables.
 
-Objectif : démarrer l'environnement technique.
+Il ne peut pas accéder automatiquement aux autres boutiques du propriétaire.
 
-Travaux :
+## 12.3. Vendeur
 
-- Initialisation du dépôt.
-- Structure des répertoires.
-- Docker Compose.
-- Conteneur Flask.
-- Conteneur PostgreSQL.
-- Conteneur ArangoDB.
-- Conteneur SeaweedFS.
-- Conteneur Processing.
-- Réseau Docker.
-- Volumes persistants.
-- Variables d'environnement.
-- Healthchecks.
-- Connexions interservices.
+Le vendeur possède des permissions limitées.
 
-Critère de réussite : tous les conteneurs démarrent et communiquent correctement.
+Il peut :
 
-## Phase 2 — Noyau applicatif
+- Enregistrer ses ventes.
+- Consulter ses opérations quotidiennes.
+- Consulter les informations nécessaires à son travail.
 
-Objectif : créer les fondations métier.
+Il ne peut pas modifier les informations principales des produits.
 
-Travaux :
+L'accès aux historiques des journées précédentes doit être accordé par le gérant.
 
-- Configuration Flask.
-- Architecture modulaire.
-- Connexion PostgreSQL.
-- Connexion ArangoDB.
-- Connexion SeaweedFS.
-- Migrations.
-- Gestion des erreurs.
-- Documentation OpenAPI.
-- Tests.
-- Journalisation.
+## 12.4. Périmètre des permissions
 
-## Phase 3 — Identité et multi-entreprise
+Les permissions doivent être associées à la boutique concernée.
 
-Objectif : permettre la création et la gestion des entreprises.
+Un utilisateur peut donc avoir des rôles différents dans plusieurs boutiques.
 
-Travaux :
+Exemple :
 
-- Utilisateurs.
-- Authentification.
-- Entreprises.
-- Établissements.
-- Employés.
-- Rôles.
-- Permissions.
-- Isolation des tenants.
-- Audit.
-
-## Phase 4 — Catalogue et stockage
-
-Objectif : permettre aux entreprises de gérer leurs produits.
-
-Travaux :
-
-- Catégories.
-- Produits.
-- Variantes.
-- Attributs.
-- Médias.
-- Téléversement.
-- Stockage SeaweedFS.
-- Métadonnées.
-- Historisation.
-
-## Phase 5 — Processing et validation
-
-Objectif : construire le système de contrôle des informations.
-
-Travaux :
-
-- File de tâches.
-- Workers.
-- Tâches asynchrones.
-- Contrôles déterministes.
-- Pipeline de validation.
-- Connexion à un moteur IA.
-- Analyse textuelle.
-- Analyse visuelle.
-- Rapports.
-- Intervention humaine.
-- États de validation.
-
-## Phase 6 — Publication et synchronisation
-
-Objectif : rendre les boutiques visibles en ligne.
-
-Travaux :
-
-- Catalogue public.
-- Publication contrôlée.
-- Outbox.
-- Synchronisation.
-- Idempotence.
-- Reprise après panne.
-- Gestion des conflits.
-- Accusés de réception.
-- États de publication.
-
-## Phase 7 — Gestion opérationnelle
-
-Objectif : permettre l'exploitation quotidienne de l'entreprise.
-
-Travaux :
-
-- Stocks.
-- Fournisseurs.
-- Approvisionnements.
-- Ventes.
-- Clients.
-- Commandes.
-- Caisse.
-- Finance opérationnelle.
-- Rapports.
-
-## Phase 8 — Fonctionnement multiétablissements
-
-Objectif : supporter les entreprises plus complexes.
-
-Travaux :
-
-- Entrepôts multiples.
-- Magasins multiples.
-- Transferts.
-- Consolidation.
-- Permissions par établissement.
-- Rapports consolidés.
-
-## Phase 9 — Extensions et intégrations
-
-Objectif : développer l'écosystème.
-
-Travaux :
-
-- Intégration Y-Transit.
-- Paiements.
-- Modules sectoriels.
-- Personnalisation avancée des vitrines.
-- Analyses avancées.
-- Recommandations.
-- Assistants IA.
+- Gérant dans la boutique A.
+- Vendeur dans la boutique B.
+- Aucun accès à la boutique C.
 
 ---
 
-# 17. Exigences techniques non négociables
+# 13. Messagerie interne et notifications
 
-Les règles suivantes devront être respectées pendant tout le développement :
+Y-Shops doit intégrer un système de communication interne.
 
-1. Aucune opération métier importante ne devra dépendre exclusivement de la disponibilité d'Internet.
-2. Le backend Flask ne devra pas exécuter directement les traitements lourds.
-3. Le conteneur Processing devra être indépendant et extensible.
-4. PostgreSQL sera la source de vérité transactionnelle des données métier structurées.
-5. ArangoDB sera utilisé pour les documents et relations complexes, sans duplication incontrôlée des responsabilités.
-6. SeaweedFS sera responsable du stockage des objets et médias.
-7. Les fichiers ne devront pas être stockés directement dans les bases relationnelles.
-8. Les données privées ne devront jamais être publiées automatiquement.
-9. Toute publication devra être autorisée et traçable.
-10. La validation IA devra être distincte des contrôles déterministes.
-11. Une incertitude de l'IA devra pouvoir déclencher une intervention humaine.
-12. Les traitements devront être traçables et reprendre après interruption.
-13. Les événements de synchronisation devront être idempotents.
-14. Les données d'une entreprise devront être isolées de celles des autres entreprises.
-15. Les opérations financières et de stock devront préserver leur cohérence transactionnelle.
-16. Les conteneurs devront utiliser des volumes persistants.
-17. Les secrets ne devront jamais être versionnés dans Git.
-18. Les interfaces publiques ne devront jamais exposer les données internes.
-19. Le système devra permettre de remplacer le moteur IA sans réécrire les modules métier.
-20. Les sauvegardes et procédures de restauration devront être testées.
+## 13.1. Messagerie
 
----
+La messagerie permet notamment :
 
-# 18. Première cible de réalisation
+- Les échanges entre commerçants.
+- Les échanges entre boutiques.
+- Les échanges entre propriétaires, gérants et vendeurs.
+- Les communications avec les fournisseurs.
+- Les notifications liées aux demandes de partage.
+- Les échanges concernant les commandes et opérations commerciales.
 
-La première version technique de Y-Shop ne cherchera pas à implémenter immédiatement un ERP complet.
+Les messages doivent être associés à leur contexte commercial lorsque nécessaire.
 
-Elle devra d'abord démontrer la viabilité de son architecture.
+## 13.2. Notifications
 
-Le premier scénario fonctionnel de bout en bout sera :
+Le système doit proposer plusieurs catégories de notifications :
 
-1. Un administrateur crée une entreprise.
-2. Il crée un établissement.
-3. Il crée un compte employé.
-4. L'employé se connecte.
-5. Il crée une catégorie.
-6. Il soumet un produit avec une description et des images.
-7. Le produit est enregistré dans PostgreSQL.
-8. Les médias sont enregistrés dans SeaweedFS.
-9. Une tâche de validation est créée.
-10. Le conteneur Processing récupère la tâche.
-11. Les contrôles déterministes et IA sont exécutés.
-12. Un rapport de validation est généré.
-13. Le produit est accepté, refusé ou transmis à un responsable.
-14. Si accepté, il devient éligible à la synchronisation.
-15. Le système transmet le produit au service central.
-16. La publication est confirmée.
-17. Le produit devient visible sur la boutique publique.
+- Notifications commerciales.
+- Notifications de commandes.
+- Notifications de partage de produits.
+- Notifications de sécurité.
+- Notifications comptables.
+- Notifications d'abonnement.
+- Notifications financières.
+- Notifications GPU.
+- Notifications administratives.
 
-Ce scénario permettra de vérifier les interactions entre tous les composants fondamentaux.
+## 13.3. Canaux
+
+Les notifications peuvent être transmises par :
+
+- Messagerie interne.
+- Notifications push mobiles.
+- Email.
+- SMS.
+
+Les utilisateurs doivent pouvoir consulter leur historique de notifications.
+
+Les événements importants, notamment les expirations de packages, les anomalies comptables et les confirmations de paiement, doivent bénéficier d'une notification adaptée.
 
 ---
 
-# 19. Conclusion
+# 14. Popularité, interactions et publicité
 
-Y-Shop ambitionne de devenir une infrastructure numérique complète pour les entreprises.
+Y-Shops doit permettre de mesurer l'activité et la popularité des boutiques.
 
-Sa valeur ne résidera pas uniquement dans la création de vitrines commerciales, mais dans sa capacité à relier les activités physiques d'une entreprise à un environnement numérique cohérent.
+Les indicateurs comprennent :
 
-La combinaison d'un système local-first, d'une infrastructure centrale, d'un moteur de traitement indépendant et d'une validation intelligente doit permettre de proposer une solution adaptable à des entreprises de tailles et de secteurs différents.
+- Nombre de vues.
+- Nombre de likes.
+- Nombre de votes.
+- Nombre d'abonnés.
+- Nombre de consultations des produits.
+- Nombre d'interactions.
+- Nombre de demandes commerciales.
 
-Le développement devra privilégier la fiabilité, la cohérence des données, la sécurité, la modularité et la continuité opérationnelle.
+Ces données permettent d'établir des classements et des statistiques.
 
-**La première mission de l'équipe de développement est de construire le socle Docker et les connexions entre les cinq composants fondamentaux : Flask, PostgreSQL, ArangoDB, SeaweedFS et Processing.**
+## 14.1. Évaluation des boutiques
 
-Ce socle devra être suffisamment propre pour accueillir progressivement les modules métier sans nécessiter de réécriture fondamentale de l'architecture.
+Le système peut calculer différents indicateurs :
+
+- Boutiques les plus consultées.
+- Boutiques les plus appréciées.
+- Boutiques les plus suivies.
+- Produits les plus populaires.
+- Produits les plus consultés.
+
+Les indicateurs doivent être présentés avec des critères transparents.
+
+Une popularité élevée ne doit pas être automatiquement interprétée comme une garantie de qualité ou de fiabilité commerciale.
+
+## 14.2. Publicité
+
+Y-Shops doit prévoir un système de publicité permettant de mettre en avant certaines boutiques ou certains produits.
+
+Les fonctionnalités publicitaires, les tarifs, les durées et les critères de diffusion seront définis dans une politique commerciale distincte.
+
+---
+
+# 15. Intelligence artificielle et services cloud
+
+## 15.1. Services IA
+
+Y-Shops propose des services d'intelligence artificielle pour assister les utilisateurs.
+
+Ils peuvent notamment concerner :
+
+- L'assistance commerciale.
+- L'accompagnement des utilisateurs.
+- La présentation des produits.
+- La validation des publications.
+- Le contrôle de cohérence des informations.
+- L'analyse des images.
+- La vérification des descriptions.
+- La modération.
+
+## 15.2. Tarification
+
+Les tarifs initiaux retenus sont :
+
+| Service | Tarif |
+|---|---:|
+| Génération de texte | 0,20 FCFA par mot généré |
+| Validation IA | 50 FCFA par validation |
+
+Le comptage et le calcul sont effectués côté service cloud.
+
+Le nombre de mots facturables correspond au texte effectivement généré.
+
+Les validations sont comptabilisées individuellement.
+
+## 15.3. Facturation IA
+
+Les consommations sont cumulées au fil des utilisations.
+
+Le commerçant peut consulter son historique et son montant consommé.
+
+Les montants liés aux services GPU sont postpayés : ils sont calculés à partir de la consommation réelle, indépendamment du paiement anticipé des packages de boutiques.
+
+Le système présente un relevé mensuel et la somme correspondante.
+
+Les règles exactes de ventilation entre frais de service, rémunération des contributeurs GPU et marge de la plateforme doivent être précisées dans la politique financière.
+
+---
+
+# 16. Contribution GPU et rémunération
+
+Y-Shops permet à des utilisateurs de contribuer aux ressources GPU nécessaires au fonctionnement des services d'intelligence artificielle.
+
+Deux catégories de contributeurs sont prévues.
+
+## 16.1. Commerçants contributeurs
+
+Un commerçant possédant une boutique peut mettre des ressources GPU à disposition.
+
+Il accumule une rémunération en fonction des contributions reconnues par le système.
+
+Cette rémunération peut être utilisée pour compléter l'achat d'un nouveau package.
+
+Exemple :
+
+- Package souhaité : 10 000 FCFA.
+- Rémunération GPU accumulée : 6 000 FCFA.
+- Montant restant à payer : 4 000 FCFA.
+
+La rémunération est déduite du montant à régler.
+
+## 16.2. Contributeurs indépendants
+
+Un propriétaire de GPU peut participer sans posséder de boutique Y-Shops.
+
+Il dispose d'un compte contributeur indépendant.
+
+À la fin de chaque période de trente jours, il reçoit un rapport indiquant sa rémunération accumulée.
+
+Il peut demander un retrait.
+
+Le système doit :
+
+1. Afficher le montant disponible.
+2. Demander la confirmation de son numéro de téléphone.
+3. Permettre de choisir le moyen de paiement disponible.
+4. Transmettre la demande de paiement.
+5. Confirmer le transfert.
+6. Générer une facture ou un justificatif.
+7. Envoyer le document par email.
+
+Le minimum de retrait sera celui autorisé par le prestataire de paiement choisi.
+
+## 16.3. Historique des contributions
+
+Chaque contributeur doit disposer de :
+
+- Son historique de contributions.
+- Ses périodes d'activité.
+- Ses rémunérations.
+- Ses retraits.
+- Ses paiements en attente.
+- Ses paiements confirmés.
+
+---
+
+# 17. Paiements et facturation
+
+## 17.1. Prestataire de paiement
+
+Y-Shops prévoit d'utiliser PayDunya pour la gestion des paiements.
+
+Les moyens de paiement disponibles pourront notamment inclure :
+
+- Wave.
+- Orange Money.
+- Autres moyens proposés par PayDunya.
+
+Les paiements doivent pouvoir concerner :
+
+- Les packages.
+- La gestion locale.
+- Les services facturables.
+- Les retraits des contributeurs GPU.
+
+## 17.2. Historique financier
+
+Chaque opération financière doit disposer d'un historique identifiable.
+
+Les informations à conserver comprennent :
+
+- Identifiant de transaction.
+- Utilisateur concerné.
+- Montant.
+- Date.
+- Motif.
+- Moyen de paiement.
+- Référence du prestataire.
+- Statut.
+- Justificatif.
+
+Une opération ne doit pas être comptabilisée plusieurs fois à cause d'une notification répétée du prestataire.
+
+## 17.3. Comptabilité de la boutique et portefeuille Y-Shops
+
+Ces deux notions doivent rester séparées.
+
+La comptabilité commerciale appartient à chaque boutique.
+
+Le compte de rémunération GPU représente les montants que Y-Shops doit éventuellement à un contributeur.
+
+Une rémunération GPU n'est pas une recette commerciale de la boutique.
+
+---
+
+# 18. Archivage et réouverture des boutiques
+
+Une boutique définitivement fermée ne doit pas perdre son historique.
+
+Avant son archivage :
+
+- Les opérations sont figées.
+- Les données commerciales sont conservées.
+- Les documents sont associés à leurs références.
+- Les rapports comptables sont conservés.
+- Les empreintes de clôture sont préservées.
+
+Les données peuvent ensuite être compressées et archivées.
+
+Lorsqu'une boutique est réouverte :
+
+1. Le système retrouve son archive.
+2. Il vérifie son intégrité.
+3. Il restaure les informations.
+4. Il recharge les documents nécessaires.
+5. Il restitue son état commercial précédent.
+
+La restauration doit permettre au commerçant de retrouver son activité là où il l'avait laissée.
+
+Une boutique simplement désactivée ne doit pas être confondue avec une boutique définitivement archivée.
+
+---
+
+# 19. Recherche et navigation commerciale
+
+Y-Shops doit permettre de rechercher :
+
+- Des boutiques.
+- Des commerçants.
+- Des fournisseurs.
+- Des grossistes.
+- Des produits.
+- Des catégories.
+- Des marques.
+- Des services.
+
+Les relations entre ces éléments doivent permettre de retrouver facilement :
+
+- Les produits d'une boutique.
+- Les boutiques d'un propriétaire.
+- Les fournisseurs d'un commerçant.
+- Les boutiques proposant un produit donné.
+- Les produits partagés.
+- Les historiques commerciaux associés.
+
+Les résultats peuvent être organisés selon la pertinence, la catégorie, la popularité et les critères commerciaux.
+
+---
+
+# 20. Expérience utilisateur
+
+Y-Shops doit proposer des interfaces adaptées aux différents profils.
+
+## 20.1. Application mobile
+
+L'application mobile permet notamment :
+
+- De consulter les boutiques.
+- De scanner les QR codes.
+- De gérer les opérations autorisées.
+- De consulter les notifications.
+- D'accéder à la messagerie.
+- De consulter les rapports selon les permissions.
+- De suivre les consommations et abonnements.
+
+## 20.2. Application desktop
+
+L'application desktop constitue l'environnement principal de gestion locale.
+
+Elle doit permettre une gestion approfondie :
+
+- Des stocks.
+- Des ventes.
+- Des achats.
+- De la comptabilité.
+- Des fournisseurs.
+- Des produits.
+- Des factures.
+- Des rapports.
+
+## 20.3. Synchronisation
+
+Les applications doivent pouvoir travailler avec les données auxquelles elles sont autorisées.
+
+Les modifications doivent être synchronisées sans écrasement silencieux des données.
+
+Les opérations comptables doivent être traçables, même lorsqu'elles sont effectuées depuis plusieurs appareils.
+
+---
+
+# 21. Règles générales de sécurité fonctionnelle
+
+Y-Shops doit respecter les principes suivants :
+
+- Un utilisateur ne peut accéder qu'aux ressources autorisées.
+- Les permissions sont vérifiées à chaque opération sensible.
+- Les modifications de produits sont protégées contre les écritures concurrentes.
+- Les opérations financières sont traçables.
+- Les événements comptables ne sont pas supprimés silencieusement.
+- Les données des boutiques restent séparées.
+- Les archives doivent pouvoir être vérifiées avant restauration.
+- Les opérations de paiement doivent être confirmées.
+- Les notifications importantes doivent conserver un historique.
+- Les informations personnelles et commerciales doivent être protégées.
+
+---
+
+# 22. Synthèse des règles commerciales de référence
+
+| Élément | Règle |
+|---|---|
+| Gestion locale | 10 000 FCFA/mois |
+| Package gratuit | 1 boutique, 2 produits |
+| Progression des packages | +1 boutique, +5 produits de référence par boutique |
+| Progression tarifaire | +5 000 FCFA par palier |
+| Quota de produits | Global et librement répartissable |
+| Achat de package | Paiement à la souscription |
+| Durée | 30 jours |
+| Délai supplémentaire | 24 heures |
+| Après expiration | Retour au package gratuit |
+| Conservation | Première boutique et deux premiers produits |
+| Packages simultanés | Cumul des capacités actives |
+| Génération IA | 0,20 FCFA par mot |
+| Validation IA | 50 FCFA |
+| Consommation GPU | Postpayée |
+| Contribution GPU | Commerçants et indépendants |
+| Retrait GPU | Minimum imposé par le prestataire |
+| Paiements | PayDunya |
+| Fournisseurs | Fournisseur, grossiste, revendeur |
+| Partage de produits | Accord obligatoire |
+| QR code | Généré à la création de la boutique |
+| Comptabilité | Journaux traçables et contrôles de cohérence |
+| Archivage | Conservation et restauration des données |
+
+---
+
+# 23. Points restant à formaliser
+
+Les fonctionnalités principales et les règles métier fondamentales sont définies. Certains paramètres devront être précisés pendant la conception détaillée :
+
+1. La ventilation financière exacte des revenus des services IA entre Y-Shops et les contributeurs GPU.
+2. Les modalités de calcul de la rémunération GPU selon les ressources réellement fournies.
+3. Les conditions commerciales détaillées du service publicitaire.
+4. Les modalités de validation et de modération des publications.
+5. Les règles détaillées de commande et de livraison.
+6. Les règles de conservation et de protection des données.
+7. Les conditions de fermeture définitive et de réouverture des comptes.
+8. Les modalités précises de gestion des notifications et des préférences utilisateurs.
+9. Les conditions de facturation des services locaux additionnels.
+10. Les politiques de conservation des documents comptables.
+
+Ces éléments ne remettent pas en cause les fondations fonctionnelles définies dans ce document.
+
+---
+
+# 24. Conclusion
+
+Y-Shops est conçu comme un environnement commercial modulaire, permettant à des commerçants de différentes tailles et de différents modèles économiques de travailler sur une même plateforme.
+
+Un petit revendeur peut simplement utiliser une boutique en ligne gratuite.
+
+Un commerçant plus structuré peut disposer de plusieurs boutiques et d'une gestion locale complète.
+
+Un grossiste peut présenter son catalogue et travailler avec plusieurs revendeurs.
+
+Un propriétaire peut gérer plusieurs boutiques, plusieurs gérants et plusieurs vendeurs.
+
+Un contributeur indépendant peut mettre ses ressources GPU à disposition et recevoir une rémunération sans avoir besoin de posséder une boutique.
+
+La plateforme doit assurer la cohérence entre les activités commerciales, la gestion locale, les publications en ligne, les paiements, les services cloud et les données comptables.
+
+**Ce document constitue la référence fonctionnelle initiale de Y-Shops.** Les documents opérationnel et technique viendront préciser respectivement l'organisation des services, les processus d'exploitation, les composants logiciels et l'infrastructure nécessaires à sa réalisation.

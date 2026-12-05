@@ -1,0 +1,22 @@
+{% extends "layouts/dashboard.html" %}
+{% block title %}{{ conv.subject }}{% endblock %}
+{% block main %}
+<div class="main-head"><div><div class="crumbs"><a href="{{ url_for('dashboard.messages') }}">Messagerie</a></div><h1>{{ conv.subject }}</h1>
+  <p>Participants : {{ conv.participants | map(attribute='user.pseudo') | join(', ') }}</p></div></div>
+<div class="card" style="max-width:860px">
+  <div class="chat" style="background:var(--bg)">
+    {% for m in items %}
+      <div class="bubble {{ 'me' if m.sender_id == current_user.id }}">
+        <div>{{ m.body | nl2br }}</div>
+        <div class="meta">{{ m.sender.pseudo }} · {{ m.created_at | dt }}</div>
+      </div>
+    {% endfor %}
+    <span id="bas"></span>
+  </div>
+  <form class="card-foot row" method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <textarea name="body" required placeholder="Votre réponse…" style="min-height:48px;flex:1"></textarea>
+    <button class="btn" type="submit"><i class="fa-solid fa-paper-plane"></i></button>
+  </form>
+</div>
+{% endblock %}

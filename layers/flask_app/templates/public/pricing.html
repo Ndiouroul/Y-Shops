@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Packages et tarifs{% endblock %}
+{% block content %}
+<div class="container">
+  <div class="page-head center">
+    <span class="eyebrow">Tarifs</span>
+    <h1>Payez uniquement les capacités dont vous avez besoin</h1>
+    <p class="muted" style="max-width:720px;margin:0 auto">Chaque package donne un nombre maximal de boutiques et un quota global de produits, librement réparti entre vos boutiques.
+      Paiement à la souscription, valable 30 jours. Les packages simultanés se cumulent.</p>
+  </div>
+
+  <div class="card" style="margin-bottom:1.6rem">
+    <div class="card-body">
+      <h3><i class="fa-solid fa-calculator" style="color:var(--blue-600)"></i> Calculez votre package</h3>
+      <form class="row" action="{{ url_for('public.pricing') }}">
+        <div class="field"><label for="b">Boutiques souhaitées</label><input id="b" type="number" min="1" name="boutiques" value="{{ need_shops or '' }}" placeholder="5"></div>
+        <div class="field"><label for="p">Produits au total</label><input id="p" type="number" min="0" name="produits" value="{{ need_products or '' }}" placeholder="100"></div>
+        <button class="btn" type="submit" style="align-self:end">Calculer</button>
+      </form>
+      {% if recommendation %}
+        <div class="notice" style="margin-top:1rem">Package recommandé : <strong>{{ recommendation.name }}</strong> —
+          {{ recommendation.shops }} boutique(s), {{ recommendation.products }} produits, <strong>{{ recommendation.price | fcfa }}</strong> / 30 jours.
+          {% if recommendation.tier > 1 %}Capacités restantes après votre besoin : {{ recommendation.shops - (need_shops or 1) }} boutique(s) et {{ recommendation.products - (need_products or 0) }} produit(s).{% endif %}</div>
+      {% elif error %}<div class="notice warn" style="margin-top:1rem">{{ error }}</div>{% endif %}
+    </div>
+  </div>
+
+  <div class="grid g4">
+    {% for t in tiers %}
+      <div class="card tier {{ 'highlight' if recommendation and recommendation.tier == t.tier }}">
+        <span class="eyebrow">{{ 'Gratuit' if t.tier == 1 else 'Palier ' ~ t.tier }}</span>
+        <h3 style="margin:0">{{ t.name }}</h3>
+        <div class="price">{{ 'Gratuit' if t.price == 0 else t.price | fcfa }}<span class="muted small">{{ '' if t.price == 0 else ' / 30 j' }}</span></div>
+        <ul>
+          <li><i class="fa-solid fa-store"></i> {{ t.shops }} boutique{{ 's' if t.shops > 1 }}</li>
+          <li><i class="fa-solid fa-box"></i> {{ t.products }} produits au total</li>
+          <li><i class="fa-solid fa-qrcode"></i> QR code par boutique</li>
+          <li><i class="fa-solid fa-palette"></i> Couleurs personnalisées</li>
+        </ul>
+        <a class="btn {{ 'btn-outline' if not (recommendation and recommendation.tier == t.tier) }}" href="{{ url_for('dashboard.subscriptions') }}">Choisir</a>
+      </div>
+    {% endfor %}
+  </div>
+  <p class="muted small center" style="margin-top:1rem">Au-delà : +1 boutique, +5 produits de référence par boutique et +5 000 FCFA par palier.</p>
+
+  <div class="grid g3" style="margin-top:2rem">
+    <div class="card card-body"><h3>Gestion locale</h3><div class="price" style="font-size:1.5rem;font-weight:800">{{ local_price | fcfa }} <span class="muted small">/ mois</span></div>
+      <p class="muted">Stocks, caisse, achats, fournisseurs, factures, trésorerie, comptabilité en partie double, clôtures et rapports. Facturée indépendamment des packages.</p></div>
+    <div class="card card-body"><h3>Services IA</h3><p class="muted">Postpayés, relevé mensuel :</p>
+      <dl class="kv"><dt>Génération de texte</dt><dd>0,20 FCFA / mot</dd><dt>Validation IA</dt><dd>50 FCFA / validation</dd></dl>
+      <p class="muted small" style="margin-top:.6rem">Les tentatives échouées ne sont jamais facturées.</p></div>
+    <div class="card card-body"><h3>Contribution GPU</h3><p class="muted">Mettez votre GPU à disposition : votre rémunération est déduite de vos prochains packages, ou retirée par Wave / Orange Money si vous êtes contributeur indépendant.</p></div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,30 @@
+{% extends "layouts/dashboard.html" %}
+{% block title %}Informations — {{ shop.name }}{% endblock %}
+{% block main %}
+<div class="main-head"><div><h1>Informations de la boutique</h1><p>Identité, coordonnées et visibilité.</p></div></div>
+<div class="grid g3" style="align-items:start">
+  <form class="card card-body form" method="post" enctype="multipart/form-data" style="grid-column:span 2">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% include "shop/_identity_fields.html" %}
+    <div class="field"><label for="slug">Adresse publique</label>
+      <div class="input-group"><span class="muted" style="align-self:center">/boutique/</span><input id="slug" name="slug" value="{{ shop.slug }}"></div>
+      <span class="help">Modifier l'adresse régénère le QR code.</span></div>
+    {% if shop.cover %}<label class="check"><input type="checkbox" name="remove_cover" value="1"> Retirer la photo de couverture</label>{% endif %}
+    <button class="btn" type="submit">Enregistrer</button>
+  </form>
+  {% if role in ('owner', 'admin') %}
+  <form class="card card-body form" method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="form" value="status">
+    <h3>Visibilité</h3>
+    {% if shop.status == 'archived' %}<p class="muted">Boutique archivée : restaurez-la depuis l'onglet Archivage.</p>
+    {% else %}
+      {% for k in ('active', 'hidden', 'disabled') %}
+        <label class="check"><input type="radio" name="status" value="{{ k }}" {{ 'checked' if shop.status == k }}> <span><strong>{{ statuses[k] }}</strong><br><span class="small muted">{{ {'active':'Visible de tous (dans la limite de vos capacités).','hidden':'Temporairement invisible, consomme une capacité.','disabled':'Invisible, libère une capacité de boutique.'}[k] }}</span></span></label>
+      {% endfor %}
+      <button class="btn btn-outline" type="submit">Appliquer</button>
+    {% endif %}
+  </form>
+  {% endif %}
+</div>
+{% endblock %}

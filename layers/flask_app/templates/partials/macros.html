@@ -1,0 +1,59 @@
+{% macro status_badge(status) -%}
+  {%- set map = {
+    'active': ('green', 'Active'), 'hidden': ('amber', 'Masquée'), 'disabled': ('gray', 'Désactivée'),
+    'pending': ('amber', 'En attente'), 'archived': ('dark', 'Archivée'),
+    'draft': ('gray', 'Brouillon'), 'rejected': ('red', 'Refusé'), 'published': ('green', 'Publié'),
+    'pending_payment': ('amber', 'Paiement en attente'), 'expired': ('gray', 'Expiré'), 'cancelled': ('gray', 'Annulé'),
+    'completed': ('green', 'Confirmé'), 'failed': ('red', 'Échoué'),
+    'new': ('amber', 'Nouvelle'), 'confirmed': ('', 'Confirmée'),
+    'paid': ('green', 'Payé'), 'partial': ('amber', 'Partiel'), 'credit': ('red', 'Crédit'),
+    'requested': ('amber', 'En attente'), 'verifying': ('', 'En vérification'), 'transferring': ('', 'Transfert en cours'),
+    'ok': ('green', 'Conforme'), 'anomaly': ('red', 'Anomalie'), 'open': ('red', 'Ouverte'),
+    'justified': ('green', 'Justifiée'), 'corrected': ('green', 'Corrigée'),
+    'accepted': ('green', 'Accepté'), 'ended': ('gray', 'Terminé'), 'invited': ('amber', 'Invité'),
+    'succeeded': ('green', 'Réussi')
+  } -%}
+  {%- set item = map.get(status, ('gray', status)) -%}
+  <span class="badge {{ item[0] }}">{{ item[1] }}</span>
+{%- endmacro %}
+
+{% macro empty(icon, text, action=None, label=None) %}
+  <div class="empty"><i class="fa-solid {{ icon }}"></i><p>{{ text }}</p>
+    {% if action %}<a class="btn btn-sm" href="{{ action }}">{{ label }}</a>{% endif %}
+  </div>
+{% endmacro %}
+
+{% macro meter(used, total, label) %}
+  {% set pct = ((used / total * 100) if total else 100) | round | int %}
+  <div class="row between small"><span class="muted">{{ label }}</span><strong>{{ used }} / {{ total }}</strong></div>
+  <div class="meter {{ 'warn' if pct >= 90 }}"><span style="width: {{ [pct, 100] | min }}%"></span></div>
+{% endmacro %}
+
+{% macro product_card(p, shop=None) %}
+  {% set s = shop or p.shop %}
+  <a class="card p-card" href="{{ url_for('public.product_page', slug=s.slug, product_id=p.id) }}">
+    <div class="img">{% if p.cover_image %}<img src="{{ p.cover_image | media }}" alt="{{ p.name }}" loading="lazy">{% endif %}</div>
+    <div class="body">
+      <span class="shopname"><i class="fa-solid fa-store"></i> {{ s.name }}</span>
+      <span class="name">{{ p.name }}</span>
+      <span class="price">{{ p.price | fcfa }}</span>
+    </div>
+  </a>
+{% endmacro %}
+
+{% macro shop_card(s) %}
+  {% set c = (s.theme or {}).get('primary', '#1d5bd6') %}
+  <a class="card s-card" href="{{ url_for('public.shop_page', slug=s.slug) }}" style="--c: {{ c }}">
+    <div class="cover" {% if s.cover %}style="background-image:url('{{ s.cover | media }}')"{% endif %}></div>
+    <div class="body">
+      <div class="logo">{% if s.logo %}<img src="{{ s.logo | media }}" alt="">{% else %}{{ s.name | initials }}{% endif %}</div>
+      <h3 style="margin:.6rem 0 .1rem">{{ s.name }}</h3>
+      <p class="muted small" style="margin:0 0 .5rem">{{ s.tagline or s.description | truncate(80) }}</p>
+      <div class="row small muted" style="gap:1rem">
+        {% if s.city %}<span><i class="fa-solid fa-location-dot"></i> {{ s.city }}</span>{% endif %}
+        <span><i class="fa-solid fa-heart"></i> {{ s.likes_count }}</span>
+        {% if s.rating_count %}<span><i class="fa-solid fa-star"></i> {{ s.rating_avg }}</span>{% endif %}
+      </div>
+    </div>
+  </a>
+{% endmacro %}

@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import product_card, shop_card, empty %}
+{% block title %}Boutiques et produits{% endblock %}
+{% block content %}
+<div class="container">
+  <div class="page-head">
+    <h1>{% if q %}Résultats pour « {{ q }} »{% else %}Boutiques et produits{% endif %}</h1>
+    <form class="row" action="{{ url_for('public.search') }}">
+      <input type="search" name="q" value="{{ q }}" placeholder="Rechercher…" style="max-width:320px">
+      <select name="type" style="max-width:180px">
+        <option value="">Tous les types</option>
+        {% for k, label in kinds.items() %}<option value="{{ k }}" {{ 'selected' if kind == k }}>{{ label }}</option>{% endfor %}
+      </select>
+      <select name="ville" style="max-width:180px">
+        <option value="">Toutes les villes</option>
+        {% for c in cities %}<option {{ 'selected' if city == c }}>{{ c }}</option>{% endfor %}
+      </select>
+      <select name="tri" style="max-width:180px">
+        {% for k, label in [('pertinence','Pertinence'),('recent','Plus récents'),('popularite','Popularité'),('prix_asc','Prix croissant'),('prix_desc','Prix décroissant')] %}
+          <option value="{{ k }}" {{ 'selected' if sort == k }}>{{ label }}</option>
+        {% endfor %}
+      </select>
+      <button class="btn" type="submit">Filtrer</button>
+    </form>
+  </div>
+  <h2>Boutiques <span class="muted small">({{ results.shops | length }})</span></h2>
+  {% if results.shops %}<div class="grid g3">{% for s in results.shops %}{{ shop_card(s) }}{% endfor %}</div>
+  {% else %}<div class="card">{{ empty('fa-store', 'Aucune boutique ne correspond à votre recherche.') }}</div>{% endif %}
+  <h2 style="margin-top:2.2rem">Produits <span class="muted small">({{ results.products | length }})</span></h2>
+  {% if results.products %}<div class="grid g4">{% for p in results.products %}{{ product_card(p) }}{% endfor %}</div>
+  {% else %}<div class="card">{{ empty('fa-box-open', 'Aucun produit trouvé.') }}</div>{% endif %}
+</div>
+{% endblock %}

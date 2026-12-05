@@ -1,0 +1,40 @@
+{% extends "layouts/dashboard.html" %}
+{% from "partials/macros.html" import status_badge, empty %}
+{% block title %}Commandes — {{ shop.name }}{% endblock %}
+{% block main %}
+<div class="main-head"><div><h1>Commandes</h1><p>Demandes reçues depuis votre page boutique. Une commande terminée génère automatiquement la vente correspondante (gestion locale).</p></div></div>
+<div class="tabs">
+  <a href="{{ url_for('shop_admin.orders_page', shop_id=shop.id) }}" class="{{ 'active' if not status }}">Toutes</a>
+  {% for k, label in statuses.items() %}<a href="{{ url_for('shop_admin.orders_page', shop_id=shop.id, statut=k) }}" class="{{ 'active' if status == k }}">{{ label }}</a>{% endfor %}
+</div>
+<div class="card">
+  {% if items %}
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>N°</th><th>Article</th><th>Client</th><th>Retrait</th><th>Total</th><th>Statut</th><th></th></tr></thead>
+    <tbody>{% for o in items %}
+      <tr>
+        <td class="mono">{{ o.number }}<div class="small muted">{{ o.created_at | dt }}</div></td>
+        <td>{{ o.quantity }} × {{ o.product.name }}{% if o.message %}<div class="small muted">« {{ o.message | truncate(80) }} »</div>{% endif %}</td>
+        <td>{{ o.customer_name }}<div class="small"><a href="tel:{{ o.customer_phone }}">{{ o.customer_phone }}</a></div></td>
+        <td class="small">{{ 'Livraison' if o.delivery_mode == 'delivery' else 'Retrait en boutique' }}{% if o.address %}<div class="muted">{{ o.address }}</div>{% endif %}</td>
+        <td class="nowrap"><strong>{{ o.total | fcfa }}</strong></td>
+        <td>{{ status_badge(o.status) }}</td>
+        <td class="right">
+          <form method="post" class="row" style="justify-content:flex-end;gap:.35rem">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="order_id" value="{{ o.id }}">
+            {% if o.status == 'new' %}
+              <button class="btn btn-sm" name="action" value="confirm">Confirmer</button>
+              <button class="btn btn-sm btn-danger" name="action" value="reject" data-confirm="Refuser cette commande ?">Refuser</button>
+            {% elif o.status == 'confirmed' %}
+              <select name="payment_method" style="width:auto;padding:.35rem">{% for k, label in methods.items() %}<option value="{{ k }}">{{ label }}</option>{% endfor %}<option value="credit">À crédit</option></select>
+              <button class="btn btn-sm btn-success" name="action" value="complete">Terminer</button>
+              <button class="btn btn-sm btn-ghost" name="action" value="cancel" data-confirm="Annuler cette commande ?">Annuler</button>
+            {% endif %}
+          </form>
+        </td>
+      </tr>
+    {% endfor %}</tbody>
+  </table></div>
+  {% else %}{{ empty('fa-bag-shopping', 'Aucune commande.') }}{% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,23 @@
+{% extends "layouts/dashboard.html" %}
+{% from "partials/macros.html" import status_badge %}
+{% block title %}Paiements{% endblock %}
+{% block main %}
+<div class="main-head"><div><h1>Paiements</h1><p>Historique financier de votre compte Y-Shops. Les confirmations sont vérifiées auprès du prestataire.</p></div></div>
+<div class="card"><div class="table-wrap"><table class="table">
+  <thead><tr><th>Référence</th><th>Objet</th><th>Montant</th><th>GPU déduit</th><th>Prestataire</th><th>Date</th><th>Statut</th><th></th></tr></thead>
+  <tbody>
+  {% for p in items %}
+    <tr>
+      <td class="mono">{{ p.reference }}{% if p.receipt_number %}<div class="small muted">{{ p.receipt_number }}</div>{% endif %}</td>
+      <td>{{ p.description }}</td>
+      <td class="nowrap"><strong>{{ p.amount | fcfa }}</strong></td>
+      <td class="nowrap">{{ p.gpu_credit_used | fcfa if p.gpu_credit_used else '—' }}</td>
+      <td class="small">{{ p.provider }}{% if p.method %} · {{ p.method }}{% endif %}</td>
+      <td class="small nowrap">{{ p.created_at | dt }}</td>
+      <td>{{ status_badge(p.status) }}</td>
+      <td class="right">{% if p.status == 'pending' and p.checkout_url %}<a class="btn btn-sm" href="{{ p.checkout_url }}">Payer</a>{% endif %}</td>
+    </tr>
+  {% else %}<tr><td colspan="8" class="empty">Aucun paiement.</td></tr>{% endfor %}
+  </tbody>
+</table></div></div>
+{% endblock %}

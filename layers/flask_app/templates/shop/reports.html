@@ -1,0 +1,35 @@
+{% extends "layouts/dashboard.html" %}
+{% block title %}Rapports — {{ shop.name }}{% endblock %}
+{% block main %}
+<div class="main-head">
+  <div><h1>Rapports</h1><p>Du {{ start.strftime('%d/%m/%Y') }} au {{ end.strftime('%d/%m/%Y') }}</p></div>
+  <button class="btn btn-outline no-print" type="button" data-print><i class="fa-solid fa-print"></i> Imprimer</button>
+</div>
+<div class="tabs no-print">
+  {% for k, label in [('jour', 'Journalier'), ('semaine', '7 jours'), ('mois', 'Mois en cours')] %}<a href="{{ url_for('shop_admin.reports', shop_id=shop.id, periode=k) }}" class="{{ 'active' if preset == k }}">{{ label }}</a>{% endfor %}
+  <form class="row" style="margin-left:auto;gap:.4rem"><input type="hidden" name="periode" value="perso"><input type="date" name="du" value="{{ start.isoformat() }}" style="width:auto"><input type="date" name="au" value="{{ end.isoformat() }}" style="width:auto"><button class="btn btn-sm btn-outline" type="submit">Appliquer</button></form>
+</div>
+<div class="grid g4">
+  <div class="card stat"><div class="label">Chiffre d'affaires</div><div class="value">{{ rep.revenue | fcfa }}</div><div class="hint">{{ rep.sales_count }} vente(s), {{ rep.cancelled_count }} annulée(s)</div></div>
+  <div class="card stat"><div class="label">Encaissé</div><div class="value">{{ rep.collected | fcfa }}</div><div class="hint">Créances : {{ rep.credit | fcfa }}</div></div>
+  <div class="card stat"><div class="label">Marge brute</div><div class="value">{{ rep.gross_margin | fcfa }}</div><div class="hint">Coût des ventes : {{ rep.cogs | fcfa }}</div></div>
+  <div class="card stat"><div class="label">Achats · Dépenses</div><div class="value" style="font-size:1.2rem">{{ rep.purchases | fcfa }}</div><div class="hint">Dépenses : {{ rep.expenses | fcfa }} · Versements : {{ rep.owner_withdrawals | fcfa }}</div></div>
+</div>
+<div class="grid g3" style="margin-top:1.2rem;align-items:start">
+  <div class="card card-body" style="grid-column:span 2">
+    <h3>Ventes par jour</h3>
+    {% set maxv = (rep.days | map(attribute=1) | max) or 1 %}
+    <div class="bars">{% for d, v in rep.days[-31:] %}<div class="bar" style="height:{{ ((v / maxv) * 100) | round(1) if maxv else 0 }}%" data-label="{{ d.strftime('%d/%m') }} : {{ v | fcfa }}"></div>{% endfor %}</div>
+    <div class="bars-x">{% for d, v in rep.days[-31:] %}<span>{{ d.strftime('%d') }}</span>{% endfor %}</div>
+  </div>
+  <div class="card">
+    <div class="card-head"><h3>Meilleures ventes</h3></div>
+    <ul class="timeline" style="padding:0 1.2rem">{% for name, d in rep.top_products %}<li><span class="ico-round">{{ loop.index }}</span><div class="grow"><strong>{{ name }}</strong><div class="small muted">{{ d.quantity }} unité(s)</div></div><strong class="nowrap">{{ d.total | fcfa }}</strong></li>
+      {% else %}<li class="muted small">Aucune vente sur la période.</li>{% endfor %}</ul>
+  </div>
+</div>
+<div class="card card-body" style="margin-top:1.2rem">
+  <h3>Mouvements de trésorerie sur la période</h3>
+  <dl class="kv">{% for k, v in rep.treasury.items() %}<dt>{{ accounts[k] }}</dt><dd>{{ v | fcfa }}</dd>{% endfor %}</dl>
+</div>
+{% endblock %}

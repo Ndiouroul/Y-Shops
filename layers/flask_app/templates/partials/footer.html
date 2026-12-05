@@ -1,0 +1,36 @@
+<footer class="footer">
+  <div class="container">
+    <div>
+      <a class="brand" href="{{ url_for('public.home') }}" style="color:#fff">
+        <img src="{{ url_for('static', filename='img/logo-y.svg') }}" alt=""><span>Y-Shops</span>
+      </a>
+      <p style="margin-top:1rem;max-width:360px">La plateforme qui accompagne les commerçants : boutiques en ligne, gestion locale, comptabilité vérifiable et services IA.</p>
+      <p class="small">Un projet de l'écosystème <strong style="color:#fff">Cons</strong>.</p>
+    </div>
+    <div>
+      <h4>Découvrir</h4>
+      <ul>
+        <li><a href="{{ url_for('public.search') }}">Toutes les boutiques</a></li>
+        <li><a href="{{ url_for('public.trends') }}">Tendances</a></li>
+        <li><a href="{{ url_for('public.scanner') }}">Scanner un QR code</a></li>
+      </ul>
+    </div>
+    <div>
+      <h4>Commerçants</h4>
+      <ul>
+        <li><a href="{{ url_for('public.pricing') }}">Packages et tarifs</a></li>
+        <li><a href="{{ url_for('auth.signup') }}">Ouvrir ma boutique</a></li>
+        <li><a href="{{ url_for('auth.login') }}">Connexion</a></li>
+      </ul>
+    </div>
+    <div>
+      <h4>Paiements</h4>
+      <ul>
+        <li>Wave</li>
+        <li>Orange Money</li>
+        <li>via PayDunya</li>
+      </ul>
+    </div>
+  </div>
+  <div class="legal">© {{ now.year }} Y-Shops — Cons. Tous droits réservés.</div>
+</footer>

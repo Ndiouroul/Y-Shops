@@ -1,0 +1,64 @@
+{% extends "layouts/dashboard.html" %}
+{% from "partials/macros.html" import status_badge %}
+{% block title %}Comptabilité — {{ shop.name }}{% endblock %}
+{% block main %}
+<div class="main-head">
+  <div><h1>Comptabilité</h1><p>Partie double · journal chaîné SHA-256 · clôtures signées. Aucune écriture n'est supprimée : les corrections sont des contre-passations.</p></div>
+  <div class="row">
+    <a class="btn btn-outline" href="{{ url_for('shop_admin.anomalies', shop_id=shop.id) }}"><i class="fa-solid fa-triangle-exclamation"></i> Anomalies</a>
+    <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn" name="action" value="verify"><i class="fa-solid fa-shield-halved"></i> Vérifier l'intégrité</button></form>
+  </div>
+</div>
+
+<div class="grid g3" style="align-items:start">
+  <div class="card" style="grid-column:span 2">
+    <div class="card-head"><h3>Balance des comptes</h3><span class="small muted">débit − crédit</span></div>
+    <div class="table-wrap"><table class="table"><tbody>
+      {% for k, label in accounts.items() %}<tr><td>{{ label }}</td><td class="mono muted">{{ k }}</td><td class="right nowrap"><strong>{{ balances[k] | fcfa }}</strong></td></tr>{% endfor %}
+      <tr><td><strong>Équilibre général</strong></td><td></td><td class="right">{% set total = balances.values() | sum %}{% if total == 0 %}<span class="badge green">Équilibré</span>{% else %}<span class="badge red">{{ total | fcfa }}</span>{% endif %}</td></tr>
+    </tbody></table></div>
+  </div>
+  <form class="card card-body form" method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="close">
+    <h3>Clôture journalière</h3>
+    <p class="small muted" style="margin:0">Effectuée automatiquement chaque nuit à minuit. Vous pouvez clôturer manuellement en déclarant le solde de caisse compté.</p>
+    <div class="field"><label>Journée</label><input type="date" name="day" value="{{ today.isoformat() }}" max="{{ today.isoformat() }}"></div>
+    <div class="field"><label>Espèces comptées en caisse</label><input type="number" min="0" name="declared_cash" placeholder="facultatif"></div>
+    <button class="btn btn-outline" type="submit" data-confirm="Clôturer cette journée ? Une clôture est définitive et signée.">Clôturer</button>
+  </form>
+</div>
+
+<div class="card" style="margin-top:1.2rem">
+  <div class="card-head"><h3>Clôtures</h3></div>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Jour</th><th>Opérations</th><th>Caisse théorique</th><th>Déclarée</th><th>Empreinte de chaîne</th><th>Signature</th><th>Statut</th></tr></thead>
+    <tbody>{% for c in closures %}
+      <tr><td class="nowrap">{{ c.day.strftime('%d/%m/%Y') }}</td><td>{{ c.events_count }}</td><td class="nowrap">{{ c.closing['caisse'] | fcfa }}</td><td class="nowrap">{{ c.declared_cash | fcfa if c.declared_cash is not none else '—' }}</td>
+        <td class="hash" style="max-width:200px">{{ c.chain_hash[:24] }}…</td>
+        <td>{% if verify_closure(c) %}<span class="badge green"><i class="fa-solid fa-check"></i> valide</span>{% else %}<span class="badge red">invalide</span>{% endif %}</td>
+        <td>{{ status_badge(c.status) }}</td></tr>
+    {% else %}<tr><td colspan="7" class="empty">Aucune clôture.</td></tr>{% endfor %}</tbody>
+  </table></div>
+</div>
+
+<div class="card" style="margin-top:1.2rem">
+  <div class="card-head"><h3>Journal des opérations</h3><span class="small muted">150 dernières écritures</span></div>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>N°</th><th>Date</th><th>Opération</th><th>Écritures</th><th class="right">Montant</th><th>Empreinte</th><th></th></tr></thead>
+    <tbody>{% for e in events %}
+      <tr>
+        <td class="mono">#{{ e.seq }}</td>
+        <td class="small nowrap">{{ e.created_at | dt }}</td>
+        <td><span class="badge {{ 'red' if e.event_type == 'reversal' else 'gray' }}">{{ labels.get(e.event_type, e.event_type) }}</span><div class="small">{{ e.label }}</div></td>
+        <td class="small mono">{% for l in e.lines %}<div>{% if l.debit > 0 %}D {{ l.account }} {{ l.debit | int }}{% else %}&nbsp;&nbsp;C {{ l.account }} {{ l.credit | int }}{% endif %}</div>{% endfor %}</td>
+        <td class="right nowrap">{{ e.amount | fcfa }}</td>
+        <td class="hash" title="{{ e.hash }}">{{ e.hash[:12] }}…<br><span style="opacity:.6">← {{ e.prev_hash[:8] }}</span></td>
+        <td class="right">{% if e.event_type not in ('reversal', 'stock_adjustment', 'sale') %}
+          <details class="inline"><summary class="btn btn-sm btn-ghost">Corriger</summary>
+            <form method="post" class="row" style="gap:.4rem"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="reverse"><input type="hidden" name="event_id" value="{{ e.id }}">
+              <input name="reason" placeholder="Motif" required style="width:150px"><button class="btn btn-sm btn-danger" type="submit">Contre-passer</button></form></details>{% endif %}</td>
+      </tr>
+    {% else %}<tr><td colspan="7" class="empty">Aucune écriture.</td></tr>{% endfor %}</tbody>
+  </table></div>
+</div>
+{% endblock %}

@@ -1,0 +1,50 @@
+{% extends "layouts/dashboard.html" %}
+{% from "partials/macros.html" import status_badge %}
+{% block title %}Caisse — {{ shop.name }}{% endblock %}
+{% block main %}
+<div class="main-head"><div><h1>Caisse</h1><p>Touchez un article pour l'ajouter au panier. Chaque vente produit une écriture comptable chaînée et un mouvement de stock.</p></div></div>
+<div class="pos" id="pos">
+  <div class="card card-body">
+    <input type="search" id="pos-filter" placeholder="Filtrer les articles…" style="margin-bottom:1rem">
+    <div class="grid auto-fill" style="grid-template-columns:repeat(auto-fill,minmax(170px,1fr))">
+      {% for p in sellable %}
+        <button type="button" class="pos-item" data-id="{{ p.id }}" data-name="{{ p.name }}" data-price="{{ p.price }}" data-stock="{{ p.stock_quantity if p.track_stock else '' }}" {{ 'disabled' if p.track_stock and p.stock_quantity <= 0 }}>
+          <strong>{{ p.name }}</strong>
+          <span style="color:var(--blue-700);font-weight:800">{{ p.price | fcfa }}</span>
+          <span class="small muted">{% if p.track_stock %}Stock : {{ p.stock_quantity }}{% else %}Stock non suivi{% endif %}</span>
+        </button>
+      {% else %}<p class="muted">Aucun article. Ajoutez d'abord des produits.</p>{% endfor %}
+    </div>
+  </div>
+  <form class="card" method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="items" id="items-json">
+    <input type="hidden" name="idempotency_key" data-idempotency>
+    <div class="card-head"><h3><i class="fa-solid fa-basket-shopping"></i> Panier</h3></div>
+    <div class="card-body">
+      <div id="cart-lines"></div>
+      <p id="cart-empty" class="muted small">Panier vide.</p>
+      <div class="form" style="margin-top:.8rem">
+        <div class="grid g2">
+          <div class="field"><label>Remise (FCFA)</label><input type="number" min="0" name="discount" id="discount" value="0" {{ 'readonly' if role == 'seller' }}></div>
+          <div class="field"><label>Paiement</label><select name="payment_method" id="payment_method">{% for k, label in methods.items() %}<option value="{{ k }}">{{ label }}</option>{% endfor %}<option value="credit">À crédit</option></select></div>
+        </div>
+        <div class="field" id="paid-box"><label>Montant encaissé <span class="muted small">(vide = totalité)</span></label><input type="number" min="0" name="amount_paid"></div>
+        <div class="grid g2">
+          <div class="field"><label>Client</label><input name="customer_name" placeholder="Obligatoire si crédit"></div>
+          <div class="field"><label>Téléphone</label><input type="tel" name="customer_phone"></div>
+        </div>
+        <div class="row between" style="font-size:1.2rem"><span>Total</span><strong id="cart-total">0 FCFA</strong></div>
+        <button class="btn btn-lg btn-block" id="pos-submit" type="submit" disabled><i class="fa-solid fa-check"></i> Enregistrer la vente</button>
+      </div>
+    </div>
+  </form>
+</div>
+<div class="card" style="margin-top:1.2rem">
+  <div class="card-head"><h3>Ventes du jour{% if role == 'seller' %} (les vôtres){% endif %}</h3><a class="small" href="{{ url_for('shop_admin.sales', shop_id=shop.id) }}">Toutes les ventes</a></div>
+  <div class="table-wrap"><table class="table"><tbody>
+    {% for s in today_sales %}<tr><td class="small muted">{{ s.created_at | dt('%H:%M') }}</td><td>{{ s.items | map(attribute='name') | join(', ') }}</td><td>{{ s.customer_name or '—' }}</td><td class="nowrap"><strong>{{ s.total | fcfa }}</strong></td><td>{{ status_badge(s.payment_status) }}{% if s.status == 'cancelled' %} <span class="badge gray">annulée</span>{% endif %}</td></tr>
+    {% else %}<tr><td class="empty">Aucune vente aujourd'hui.</td></tr>{% endfor %}
+  </tbody></table></div>
+</div>
+{% endblock %}

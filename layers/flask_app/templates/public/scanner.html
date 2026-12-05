@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Scanner un QR code{% endblock %}
+{% block content %}
+<div class="narrow" style="padding:2.5rem 0">
+  <div class="card card-body stack">
+    <h1><i class="fa-solid fa-qrcode" style="color:var(--blue-600)"></i> Scanner une boutique</h1>
+    <p class="muted">Scannez le QR code d'une boutique Y-Shops : l'image est analysée sur votre appareil, rien n'est envoyé.</p>
+    <div class="row" id="scan-native">
+      <button class="btn" id="start-cam" type="button"><i class="fa-solid fa-camera"></i> Utiliser la caméra</button>
+      <label class="btn btn-outline" for="qr-file"><i class="fa-regular fa-image"></i> Charger une image</label>
+      <input class="sr-only" type="file" id="qr-file" accept="image/*">
+    </div>
+    <p class="notice small hidden" id="scan-fallback"><i class="fa-solid fa-mobile-screen"></i>
+      Votre navigateur ne lit pas les QR codes. Ouvrez l'appareil photo de votre téléphone et visez le QR code : il ouvre directement la boutique. Vous pouvez aussi saisir son code ci-dessous.</p>
+    <video id="cam" playsinline muted class="hidden" style="width:100%;border-radius:14px;background:#000"></video>
+    <p id="scan-status" class="muted small" role="status"></p>
+    <form class="input-group" method="get" action="{{ url_for('public.scanner') }}">
+      <input name="code" value="{{ code or '' }}" placeholder="Code de la boutique (ex. maison-teranga)" aria-label="Code de la boutique" maxlength="80" required>
+      <button class="btn btn-outline" type="submit">Ouvrir</button>
+    </form>
+    {% if code %}<p class="small" style="color:var(--red);margin:0">Aucune boutique publique ne correspond au code « {{ code }} ».</p>{% endif %}
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/scanner.js') }}" defer></script>
+{% endblock %}

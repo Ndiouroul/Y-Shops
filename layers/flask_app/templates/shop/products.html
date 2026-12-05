@@ -1,0 +1,51 @@
+{% extends "layouts/dashboard.html" %}
+{% from "partials/macros.html" import status_badge, empty, meter %}
+{% block title %}Produits — {{ shop.name }}{% endblock %}
+{% block main %}
+<div class="main-head">
+  <div><h1>Produits</h1><p>Quota global : {{ cap.used_products }} / {{ cap.products }} produits publiés sur l'ensemble de vos boutiques.</p></div>
+  {% if role in ('owner', 'manager', 'admin') %}<a class="btn" href="{{ url_for('shop_admin.product_new', shop_id=shop.id) }}"><i class="fa-solid fa-plus"></i> Nouveau produit</a>{% endif %}
+</div>
+<div class="tabs">
+  <a href="{{ url_for('shop_admin.products', shop_id=shop.id) }}" class="{{ 'active' if not status }}">Tous</a>
+  {% for k, label in statuses.items() %}<a href="{{ url_for('shop_admin.products', shop_id=shop.id, statut=k) }}" class="{{ 'active' if status == k }}">{{ label }}</a>{% endfor %}
+</div>
+<div class="grid g3" style="align-items:start">
+  <div class="card" style="grid-column:span 2">
+    {% if items %}
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th>Produit</th><th>Prix</th><th>Stock</th><th>Statut</th><th>Vues</th><th></th></tr></thead>
+      <tbody>
+        {% for p in items %}
+          <tr>
+            <td><div class="row" style="flex-wrap:nowrap">
+              <div style="width:46px;height:46px;border-radius:10px;overflow:hidden;background:var(--blue-50);flex:none">{% if p.cover_image %}<img src="{{ p.cover_image | media }}" alt="" style="width:100%;height:100%;object-fit:cover">{% endif %}</div>
+              <div><a href="{{ url_for('shop_admin.product_edit', shop_id=shop.id, product_id=p.id) }}"><strong>{{ p.name }}</strong></a>
+                <div class="small muted">{{ p.category.name if p.category else 'Sans catégorie' }}{% if p.sku %} · {{ p.sku }}{% endif %}</div></div></div></td>
+            <td class="nowrap">{{ p.price | fcfa }}</td>
+            <td>{% if p.track_stock %}<span class="badge {{ 'red' if p.stock_quantity <= 0 else 'amber' if p.stock_quantity <= 3 else 'gray' }}">{{ p.stock_quantity }}</span>{% else %}<span class="muted small">non suivi</span>{% endif %}</td>
+            <td>{{ status_badge(p.status) }}{% if p.quota_hidden %} <span class="badge amber" title="Masqué faute de capacité">Hors quota</span>{% endif %}{% if p.locked_until and p.locked_until > now %} <i class="fa-solid fa-lock muted" title="En cours de modification"></i>{% endif %}</td>
+            <td class="small muted">{{ p.views_count }}</td>
+            <td class="right">{% if role in ('owner', 'manager', 'admin') and p.status in ('draft', 'rejected', 'hidden') %}
+              <form method="post" action="{{ url_for('shop_admin.product_action', shop_id=shop.id, product_id=p.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-sm btn-outline" name="action" value="publish">Publier</button></form>{% endif %}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table></div>
+    {% else %}{{ empty('fa-box-open', 'Aucun produit dans cette vue.', url_for('shop_admin.product_new', shop_id=shop.id) if role in ('owner','manager','admin') else None, 'Ajouter un produit') }}{% endif %}
+  </div>
+  <div class="stack">
+    <div class="card card-body">{{ meter(cap.used_products, cap.products, 'Produits publiés (toutes boutiques)') }}
+      <p class="small muted" style="margin:.7rem 0 0">Les produits masqués, brouillons ou archivés ne consomment pas de capacité.</p></div>
+    {% if role in ('owner', 'manager', 'admin') %}
+    <form class="card card-body form" method="post" action="{{ url_for('shop_admin.add_category', shop_id=shop.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <h3>Catégories</h3>
+      <div class="row" style="gap:.4rem">{% for c in categories %}<span class="badge gray">{{ c.name }}</span>{% endfor %}</div>
+      <div class="input-group"><input name="name" placeholder="Nouvelle catégorie" required><button class="btn btn-outline" type="submit">Ajouter</button></div>
+    </form>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,41 @@
+{% extends "layouts/dashboard.html" %}
+{% from "partials/macros.html" import status_badge, empty %}
+{% block title %}Ventes — {{ shop.name }}{% endblock %}
+{% block main %}
+<div class="main-head"><div><h1>Ventes</h1><p>{% if restricted %}Accès limité à la journée en cours (autorisation du gérant requise pour l'historique).{% else %}Une vente à crédit reste une créance tant qu'elle n'est pas encaissée.{% endif %}</p></div>
+  <a class="btn" href="{{ url_for('shop_admin.pos', shop_id=shop.id) }}"><i class="fa-solid fa-cash-register"></i> Nouvelle vente</a></div>
+<div class="tabs">
+  <a href="{{ url_for('shop_admin.sales', shop_id=shop.id) }}" class="{{ 'active' if not request.args.get('credit') }}">Toutes</a>
+  <a href="{{ url_for('shop_admin.sales', shop_id=shop.id, credit=1) }}" class="{{ 'active' if request.args.get('credit') }}">Créances à encaisser</a>
+</div>
+<div class="card">
+  {% if items %}
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Date</th><th>Articles</th><th>Client</th><th>Total</th><th>Encaissé</th><th>Paiement</th><th></th></tr></thead>
+    <tbody>{% for s in items %}
+      <tr style="{{ 'opacity:.55' if s.status == 'cancelled' }}">
+        <td class="small nowrap">{{ s.created_at | dt }}</td>
+        <td>{% for i in s.items %}<div>{{ i.quantity }} × {{ i.name }}</div>{% endfor %}{% if s.discount and s.discount > 0 %}<div class="small muted">Remise {{ s.discount | fcfa }}</div>{% endif %}</td>
+        <td>{{ s.customer_name or '—' }}<div class="small muted">{{ s.customer_phone }}</div></td>
+        <td class="nowrap"><strong>{{ s.total | fcfa }}</strong></td>
+        <td class="nowrap">{{ s.amount_paid | fcfa }}</td>
+        <td>{{ status_badge(s.payment_status) }}{% if s.status == 'cancelled' %} <span class="badge gray">Annulée</span>{% endif %}</td>
+        <td class="right">
+          {% if s.status == 'completed' and s.payment_status != 'paid' %}
+            <details class="inline"><summary class="btn btn-sm btn-outline">Encaisser</summary>
+              <form method="post" class="row" style="gap:.4rem"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="sale_id" value="{{ s.id }}"><input type="hidden" name="action" value="collect">
+                <input type="number" name="amount" value="{{ (s.total - s.amount_paid) | int }}" style="width:110px"><select name="method" style="width:auto">{% for k, label in methods.items() %}<option value="{{ k }}">{{ label }}</option>{% endfor %}</select>
+                <button class="btn btn-sm" type="submit">OK</button></form></details>
+          {% endif %}
+          {% if s.status == 'completed' and role in ('owner', 'manager', 'admin') %}
+            <details class="inline"><summary class="btn btn-sm btn-ghost">Annuler</summary>
+              <form method="post" class="row" style="gap:.4rem"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="sale_id" value="{{ s.id }}"><input type="hidden" name="action" value="cancel">
+                <input name="reason" placeholder="Motif" required style="width:160px"><button class="btn btn-sm btn-danger" type="submit">Contre-passer</button></form></details>
+          {% endif %}
+        </td>
+      </tr>
+    {% endfor %}</tbody>
+  </table></div>
+  {% else %}{{ empty('fa-receipt', 'Aucune vente.') }}{% endif %}
+</div>
+{% endblock %}

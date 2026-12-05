@@ -1,0 +1,21 @@
+{% set s = shop if shop else None %}
+<div class="grid g2">
+  <div class="field"><label for="name">Nom commercial</label><input id="name" name="name" value="{{ s.name if s else '' }}" required maxlength="120"></div>
+  <div class="field"><label for="kind">Type</label>
+    <select id="kind" name="kind">{% for k, label in kinds.items() %}<option value="{{ k }}" {{ 'selected' if s and s.kind == k }}>{{ label }}</option>{% endfor %}</select></div>
+</div>
+<div class="field"><label for="tagline">Accroche</label><input id="tagline" name="tagline" value="{{ s.tagline if s else '' }}" maxlength="160" placeholder="Ex. Tissus wax et créations artisanales"></div>
+<div class="field"><label for="description">Description</label><textarea id="description" name="description" required minlength="10">{{ s.description if s else '' }}</textarea></div>
+<div class="grid g2">
+  <div class="field"><label for="city">Ville</label><input id="city" name="city" value="{{ s.city if s else '' }}"></div>
+  <div class="field"><label for="address">Adresse / repère</label><input id="address" name="address" value="{{ s.address if s else '' }}"></div>
+</div>
+<div class="grid g3">
+  <div class="field"><label for="phone">Téléphone</label><input id="phone" type="tel" name="phone" value="{{ s.phone if s else '' }}"></div>
+  <div class="field"><label for="whatsapp">WhatsApp</label><input id="whatsapp" type="tel" name="whatsapp" value="{{ s.whatsapp if s else '' }}"></div>
+  <div class="field"><label for="email">Email de contact</label><input id="email" type="email" name="email" value="{{ s.email if s else '' }}"></div>
+</div>
+<div class="grid g2">
+  <div class="field"><label for="logo">Logo</label><input id="logo" type="file" name="logo" accept="image/png,image/jpeg,image/webp,image/gif"><span class="help">Carré conseillé, 8 Mo max.</span></div>
+  <div class="field"><label for="cover">Photo de couverture</label><input id="cover" type="file" name="cover" accept="image/png,image/jpeg,image/webp,image/gif"><span class="help">Format paysage conseillé (1600 × 500).</span></div>
+</div>

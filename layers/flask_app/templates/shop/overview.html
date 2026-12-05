@@ -1,0 +1,50 @@
+{% extends "layouts/dashboard.html" %}
+{% from "partials/macros.html" import status_badge, meter %}
+{% block title %}{{ shop.name }}{% endblock %}
+{% block main %}
+<div class="main-head">
+  <div><div class="crumbs"><a href="{{ url_for('dashboard.shops_list') }}">Mes boutiques</a></div>
+    <h1>{{ shop.name }} {{ status_badge(shop.status) }}</h1>
+    <p>/boutique/{{ shop.slug }}{% if shop.quota_suspended %} · <span class="badge amber">masquée : capacité dépassée</span>{% endif %}</p></div>
+  <div class="row">
+    <a class="btn btn-outline" href="{{ url_for('public.shop_page', slug=shop.slug) }}" target="_blank"><i class="fa-solid fa-eye"></i> Page publique</a>
+    <a class="btn" href="{{ url_for('shop_admin.pos', shop_id=shop.id) }}"><i class="fa-solid fa-cash-register"></i> Caisse</a>
+  </div>
+</div>
+
+{% if anomalies %}<div class="notice danger" style="margin-bottom:1rem"><i class="fa-solid fa-triangle-exclamation"></i> {{ anomalies | length }} anomalie(s) comptable(s) en attente de justification. <a href="{{ url_for('shop_admin.anomalies', shop_id=shop.id) }}">Traiter</a></div>{% endif %}
+
+{% if rep %}
+<div class="grid g4">
+  <div class="card stat"><div class="label">Ventes du jour</div><div class="value">{{ rep.revenue | fcfa }}</div><div class="hint">{{ rep.sales_count }} vente(s)</div></div>
+  <div class="card stat"><div class="label">Encaissé</div><div class="value">{{ rep.collected | fcfa }}</div><div class="hint">crédit : {{ rep.credit | fcfa }}</div></div>
+  <div class="card stat"><div class="label">Marge brute</div><div class="value">{{ rep.gross_margin | fcfa }}</div><div class="hint">dépenses : {{ rep.expenses | fcfa }}</div></div>
+  <div class="card stat"><div class="label">Produits</div><div class="value">{{ counts.published }}</div><div class="hint">{{ counts.draft }} brouillon(s) · {{ counts.rejected }} refusé(s)</div></div>
+</div>
+{% endif %}
+
+<div class="grid g3" style="margin-top:1.2rem;align-items:start">
+  <div class="card" style="grid-column:span 2">
+    <div class="card-head"><h3>Nouvelles commandes</h3><a class="small" href="{{ url_for('shop_admin.orders_page', shop_id=shop.id) }}">Toutes</a></div>
+    <div class="table-wrap"><table class="table"><tbody>
+      {% for o in new_orders %}
+        <tr><td class="mono">{{ o.number }}</td><td>{{ o.quantity }} × {{ o.product.name }}</td><td>{{ o.customer_name }}<div class="small muted">{{ o.customer_phone }}</div></td><td class="nowrap">{{ o.total | fcfa }}</td><td class="small muted">{{ o.created_at | dt }}</td></tr>
+      {% else %}<tr><td class="empty">Aucune nouvelle commande.</td></tr>{% endfor %}
+    </tbody></table></div>
+  </div>
+  <div class="stack">
+    <div class="card card-body" style="text-align:center">
+      <h3>QR code</h3>
+      <img src="{{ url_for('shop_admin.qr', shop_id=shop.id) }}" alt="QR code" style="width:150px;margin:0 auto">
+      <a class="btn btn-sm btn-outline" style="margin-top:.6rem" href="{{ url_for('shop_admin.qr', shop_id=shop.id, download=1) }}"><i class="fa-solid fa-download"></i> Télécharger</a>
+    </div>
+    <div class="card">
+      <div class="card-head"><h3>Stock faible</h3></div>
+      <ul class="timeline" style="padding:0 1.2rem">
+        {% for p in low_stock %}<li><span class="badge {{ 'red' if p.stock_quantity <= 0 else 'amber' }}">{{ p.stock_quantity }}</span><a href="{{ url_for('shop_admin.product_edit', shop_id=shop.id, product_id=p.id) }}">{{ p.name }}</a></li>
+        {% else %}<li class="small muted">Aucun produit en rupture.</li>{% endfor %}
+      </ul>
+    </div>
+  </div>
+</div>
+{% endblock %}

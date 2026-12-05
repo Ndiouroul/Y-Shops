@@ -1,0 +1,27 @@
+{% extends "layouts/dashboard.html" %}
+{% block title %}Archivage — {{ shop.name }}{% endblock %}
+{% block main %}
+<div class="main-head"><div><h1>Archivage et réouverture</h1><p>Une boutique désactivée n'est pas une boutique archivée : l'archivage fige définitivement les opérations.</p></div></div>
+{% if shop.status == 'archived' %}
+  <div class="card card-body stack" style="max-width:760px">
+    <h3><i class="fa-solid fa-box-archive" style="color:var(--blue-600)"></i> Boutique archivée le {{ shop.archived_at | dt }}</h3>
+    <dl class="kv"><dt>Archive</dt><dd class="mono">{{ shop.archive_path }}</dd><dt>Empreinte SHA-256</dt><dd class="hash">{{ shop.archive_hash }}</dd></dl>
+    <p class="muted">La réouverture vérifie l'intégrité de l'archive et du journal comptable, restaure les données manquantes puis remet la boutique en ligne si votre capacité le permet.</p>
+    <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn" name="action" value="restore"><i class="fa-solid fa-rotate-left"></i> Rouvrir la boutique</button></form>
+  </div>
+{% else %}
+  <form class="card card-body form" method="post" style="max-width:760px" data-confirm="Confirmer la fermeture définitive de la boutique ?">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="archive">
+    <h3 style="color:var(--red)"><i class="fa-solid fa-triangle-exclamation"></i> Fermer définitivement</h3>
+    <ul class="muted">
+      <li>Les opérations sont figées et une clôture du jour est effectuée.</li>
+      <li>Les données commerciales, documents, rapports et empreintes de clôture sont conservés et compressés dans une archive vérifiable.</li>
+      <li>La boutique libère sa capacité et disparaît de la recherche publique.</li>
+      <li>Vous pourrez la rouvrir plus tard et retrouver votre activité là où vous l'aviez laissée.</li>
+    </ul>
+    <div class="field"><label>Motif (facultatif)</label><input name="reason"></div>
+    <div class="field"><label>Saisissez « {{ shop.name }} » pour confirmer</label><input name="confirm_name" required autocomplete="off"></div>
+    <button class="btn btn-danger" type="submit">Archiver la boutique</button>
+  </form>
+{% endif %}
+{% endblock %}

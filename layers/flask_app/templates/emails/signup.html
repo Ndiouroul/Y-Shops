@@ -1,0 +1,9 @@
+{% extends "emails/_layout.html" %}
+{% block content %}
+<p style="margin:0 0 8px;font-size:13px;color:#1d5bd6;font-weight:700;text-transform:uppercase;letter-spacing:.05em">Confirmation d'adresse email</p>
+<h1 style="margin:0 0 14px;font-size:24px">Bienvenue sur Y-Shops, {{ pseudo }} !</h1>
+<p style="font-size:15px;line-height:1.6;color:#26324a">Pour activer votre compte, confirmez votre adresse email. Ce lien est valable 24 heures.</p>
+<p style="margin:24px 0"><a href="{{ link }}" style="display:inline-block;background:#1d5bd6;color:#fff;text-decoration:none;padding:13px 22px;border-radius:10px;font-weight:700">Confirmer mon adresse</a></p>
+<p style="font-size:13px;color:#5b6780">Si le bouton ne fonctionne pas : <a href="{{ link }}" style="color:#1d5bd6;word-break:break-all">{{ link }}</a></p>
+<p style="font-size:13px;color:#5b6780">Vous n'êtes pas à l'origine de cette demande ? Ignorez simplement cet email.</p>
+{% endblock %}

@@ -1,0 +1,28 @@
+{% extends "layouts/dashboard.html" %}
+{% from "partials/macros.html" import status_badge %}
+{% block title %}Services IA{% endblock %}
+{% block main %}
+<div class="main-head">
+  <div><h1>Services IA</h1><p>Génération : {{ price_word | string | replace('.', ',') }} FCFA / mot · Validation : {{ price_val | int }} FCFA. Facturation postpayée, relevé mensuel.</p></div>
+  {% if periods %}
+  <form><select name="periode" data-autosubmit>{% for p in periods %}<option value="{{ p }}" {{ 'selected' if p == st.period }}>{{ p }}</option>{% endfor %}</select></form>
+  {% endif %}
+</div>
+<div class="grid g3">
+  <div class="card stat"><div class="label">Génération</div><div class="value">{{ st.generation.cost | fcfa }}</div><div class="hint">{{ st.generation.count }} requête(s) · {{ st.generation.words }} mots</div></div>
+  <div class="card stat"><div class="label">Validations</div><div class="value">{{ st.validation.cost | fcfa }}</div><div class="hint">{{ st.validation.count }} validation(s)</div></div>
+  <div class="card stat"><div class="label">Total {{ st.period }}</div><div class="value">{{ st.total | fcfa }}</div>
+    <div class="hint">{% if st.paid %}<span class="badge green">Réglé</span>{% elif st.total > 0 %}
+      <form method="post" style="margin-top:.4rem"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="period" value="{{ st.period }}"><button class="btn btn-sm" type="submit">Régler le relevé</button></form>{% else %}Rien à régler{% endif %}</div></div>
+</div>
+<div class="card" style="margin-top:1.2rem">
+  <div class="card-head"><h3>Dernières requêtes</h3></div>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Date</th><th>Service</th><th>Moteur</th><th>Mots</th><th>Coût</th><th>Statut</th></tr></thead>
+    <tbody>{% for u in history %}
+      <tr><td class="small">{{ u.created_at | dt }}</td><td>{{ 'Génération' if u.kind == 'generation' else 'Validation' }}</td><td class="small muted">{{ u.engine }}</td>
+        <td>{{ u.words or '—' }}</td><td>{{ u.cost | fcfa }}</td><td>{{ status_badge(u.status) }}</td></tr>
+    {% else %}<tr><td colspan="6" class="empty">Aucune utilisation. Essayez la génération de description depuis la fiche d'un produit.</td></tr>{% endfor %}</tbody>
+  </table></div>
+</div>
+{% endblock %}

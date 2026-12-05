@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block body %}
+<main class="auth-wrap">
+  <aside class="auth-side">
+    <img src="{{ url_for('static', filename='img/logo-y.svg') }}" alt="" style="width:64px;margin-bottom:1.5rem">
+    <h2>{% block side_title %}Votre commerce, en ligne et sous contrôle.{% endblock %}</h2>
+    <ul style="list-style:none;padding:0;display:grid;gap:.8rem;margin-top:1.5rem">
+      <li><i class="fa-solid fa-check" style="color:#86efac"></i> Package Découverte gratuit : 1 boutique, 2 produits</li>
+      <li><i class="fa-solid fa-check" style="color:#86efac"></i> Page boutique à vos couleurs et QR code</li>
+      <li><i class="fa-solid fa-check" style="color:#86efac"></i> Paiements Wave et Orange Money</li>
+      <li><i class="fa-solid fa-check" style="color:#86efac"></i> Une identité Cons pour tous les projets Y-</li>
+    </ul>
+  </aside>
+  <section class="auth-main"><div class="auth-card">{% block card %}{% endblock %}</div></section>
+</main>
+{% endblock %}

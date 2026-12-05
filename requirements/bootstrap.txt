@@ -1,9 +1,0 @@
-requests
-eventlet
-flask
-Flask-Mail
-redis
-python-arango
-seaweedfs
-psycopg2-binary
-confluent-kafka

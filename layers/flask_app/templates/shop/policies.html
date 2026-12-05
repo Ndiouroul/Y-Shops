@@ -1,0 +1,13 @@
+{% extends "layouts/dashboard.html" %}
+{% block title %}Politiques — {{ shop.name }}{% endblock %}
+{% block main %}
+<div class="main-head"><div><h1>Politiques commerciales</h1><p>Présentées au client avant toute commande. Chaque boutique définit ses propres règles, dans le respect de la réglementation applicable.</p></div></div>
+<form class="card card-body form" method="post" style="max-width:900px">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  {% set pol = shop.policies or {} %}
+  {% for key, label in fields.items() %}
+    <div class="field"><label for="{{ key }}">{{ label }}</label><textarea id="{{ key }}" name="{{ key }}" style="min-height:80px">{{ pol.get(key, '') }}</textarea></div>
+  {% endfor %}
+  <button class="btn" type="submit">Enregistrer</button>
+</form>
+{% endblock %}

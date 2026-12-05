@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block body %}
+{% set ep = request.endpoint or '' %}
+<div class="dash">
+  <aside class="sidebar" aria-label="Navigation de l'espace">
+    {% if shop %}
+      {% set c = (shop.theme or {}).get('primary', '#1d5bd6') %}
+      <a class="side-shop" href="{{ url_for('shop_admin.overview', shop_id=shop.id) }}" style="--c: {{ c }}">
+        <span class="sw">{{ shop.name | initials }}</span>
+        <span><strong style="display:block;color:var(--ink);line-height:1.2">{{ shop.name }}</strong>
+          <small class="muted">{{ {'owner':'Propriétaire','manager':'Gérant','seller':'Vendeur','admin':'Administrateur'}[role] }}</small></span>
+      </a>
+      <nav class="side-nav">
+        <a href="{{ url_for('shop_admin.overview', shop_id=shop.id) }}" class="{{ 'active' if ep == 'shop_admin.overview' }}"><i class="fa-solid fa-chart-pie"></i>Vue d'ensemble</a>
+        <a href="{{ url_for('public.shop_page', slug=shop.slug) }}" target="_blank"><i class="fa-solid fa-arrow-up-right-from-square"></i>Voir la page publique</a>
+        <div class="side-title">Catalogue</div>
+        <a href="{{ url_for('shop_admin.products', shop_id=shop.id) }}" class="{{ 'active' if ep.startswith('shop_admin.product') }}"><i class="fa-solid fa-box"></i>Produits</a>
+        <a href="{{ url_for('shop_admin.orders_page', shop_id=shop.id) }}" class="{{ 'active' if ep == 'shop_admin.orders_page' }}"><i class="fa-solid fa-bag-shopping"></i>Commandes</a>
+        {% if role in ('owner', 'manager', 'admin') %}
+        <a href="{{ url_for('shop_admin.shares', shop_id=shop.id) }}" class="{{ 'active' if ep == 'shop_admin.shares' }}"><i class="fa-solid fa-handshake"></i>Partages</a>
+        {% endif %}
+        <div class="side-title">Gestion locale</div>
+        <a href="{{ url_for('shop_admin.pos', shop_id=shop.id) }}" class="{{ 'active' if ep == 'shop_admin.pos' }}"><i class="fa-solid fa-cash-register"></i>Caisse</a>
+        <a href="{{ url_for('shop_admin.sales', shop_id=shop.id) }}" class="{{ 'active' if ep == 'shop_admin.sales' }}"><i class="fa-solid fa-receipt"></i>Ventes</a>
+        {% if role in ('owner', 'manager', 'admin') %}
+        <a href="{{ url_for('shop_admin.purchases', shop_id=shop.id) }}" class="{{ 'active' if ep in ('shop_admin.purchases',) }}"><i class="fa-solid fa-truck-ramp-box"></i>Achats & fournisseurs</a>
+        <a href="{{ url_for('shop_admin.treasury', shop_id=shop.id) }}" class="{{ 'active' if ep == 'shop_admin.treasury' }}"><i class="fa-solid fa-wallet"></i>Trésorerie</a>
+        <a href="{{ url_for('shop_admin.ledger', shop_id=shop.id) }}" class="{{ 'active' if ep in ('shop_admin.ledger', 'shop_admin.anomalies') }}"><i class="fa-solid fa-book"></i>Comptabilité</a>
+        <a href="{{ url_for('shop_admin.reports', shop_id=shop.id) }}" class="{{ 'active' if ep == 'shop_admin.reports' }}"><i class="fa-solid fa-chart-column"></i>Rapports</a>
+        <div class="side-title">Boutique</div>
+        <a href="{{ url_for('shop_admin.appearance', shop_id=shop.id) }}" class="{{ 'active' if ep == 'shop_admin.appearance' }}"><i class="fa-solid fa-palette"></i>Apparence & couleurs</a>
+        <a href="{{ url_for('shop_admin.settings', shop_id=shop.id) }}" class="{{ 'active' if ep == 'shop_admin.settings' }}"><i class="fa-solid fa-sliders"></i>Informations</a>
+        <a href="{{ url_for('shop_admin.policies', shop_id=shop.id) }}" class="{{ 'active' if ep == 'shop_admin.policies' }}"><i class="fa-solid fa-file-contract"></i>Politiques</a>
+        <a href="{{ url_for('shop_admin.staff', shop_id=shop.id) }}" class="{{ 'active' if ep == 'shop_admin.staff' }}"><i class="fa-solid fa-users"></i>Personnel</a>
+        {% endif %}
+        {% if role in ('owner', 'admin') %}
+        <a href="{{ url_for('shop_admin.archive', shop_id=shop.id) }}" class="{{ 'active' if ep == 'shop_admin.archive' }}"><i class="fa-solid fa-box-archive"></i>Archivage</a>
+        {% endif %}
+      </nav>
+      <div class="side-title">Mon compte</div>
+      <nav class="side-nav"><a href="{{ url_for('dashboard.shops_list') }}"><i class="fa-solid fa-arrow-left"></i>Toutes mes boutiques</a></nav>
+    {% else %}
+      <nav class="side-nav">
+        <a href="{{ url_for('dashboard.home') }}" class="{{ 'active' if ep == 'dashboard.home' }}"><i class="fa-solid fa-gauge-high"></i>Tableau de bord</a>
+        <a href="{{ url_for('dashboard.shops_list') }}" class="{{ 'active' if ep in ('dashboard.shops_list', 'dashboard.shop_new') }}"><i class="fa-solid fa-store"></i>Mes boutiques</a>
+        <a href="{{ url_for('dashboard.messages') }}" class="{{ 'active' if ep.startswith('dashboard.') and 'message' in ep or ep == 'dashboard.conversation' }}"><i class="fa-regular fa-comments"></i>Messagerie</a>
+        <a href="{{ url_for('dashboard.notifications') }}" class="{{ 'active' if ep == 'dashboard.notifications' }}"><i class="fa-regular fa-bell"></i>Notifications{% if unread_notifications %} <span class="badge red" style="margin-left:auto">{{ unread_notifications }}</span>{% endif %}</a>
+        <div class="side-title">Abonnements & finances</div>
+        <a href="{{ url_for('dashboard.subscriptions') }}" class="{{ 'active' if ep == 'dashboard.subscriptions' }}"><i class="fa-solid fa-layer-group"></i>Packages</a>
+        <a href="{{ url_for('dashboard.payments_list') }}" class="{{ 'active' if ep.startswith('dashboard.payment') }}"><i class="fa-solid fa-credit-card"></i>Paiements</a>
+        <a href="{{ url_for('dashboard.ai_page') }}" class="{{ 'active' if ep == 'dashboard.ai_page' }}"><i class="fa-solid fa-wand-magic-sparkles"></i>Services IA</a>
+        <a href="{{ url_for('dashboard.gpu') }}" class="{{ 'active' if ep == 'dashboard.gpu' }}"><i class="fa-solid fa-microchip"></i>Contribution GPU</a>
+        <div class="side-title">Compte</div>
+        <a href="{{ url_for('dashboard.profile') }}" class="{{ 'active' if ep == 'dashboard.profile' }}"><i class="fa-regular fa-user"></i>Profil & sécurité</a>
+        {% if current_user.is_admin %}<a href="{{ url_for('admin.home') }}"><i class="fa-solid fa-shield-halved"></i>Administration</a>{% endif %}
+      </nav>
+    {% endif %}
+    <form method="post" action="{{ url_for('auth.logout') }}" style="margin-top:1.2rem">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn-ghost btn-block btn-sm" type="submit"><i class="fa-solid fa-right-from-bracket"></i> Déconnexion</button>
+    </form>
+  </aside>
+  <main class="main">
+    <button class="btn btn-outline btn-sm dash-toggle" id="dash-toggle" type="button" style="margin-bottom:1rem"><i class="fa-solid fa-bars"></i> Menu</button>
+    {% if shop and not has_local and request.endpoint in ('shop_admin.pos', 'shop_admin.sales', 'shop_admin.purchases', 'shop_admin.treasury', 'shop_admin.ledger', 'shop_admin.reports') %}
+      <div class="notice warn" style="margin-bottom:1rem"><i class="fa-solid fa-lock"></i>
+        La gestion locale n'est pas active : la consultation reste possible, mais aucune nouvelle opération ne peut être enregistrée.
+        {% if role == 'owner' %}<a href="{{ url_for('dashboard.subscriptions') }}">Activer (10 000 FCFA / mois)</a>{% endif %}
+      </div>
+    {% endif %}
+    {% block main %}{% endblock %}
+  </main>
+</div>
+{% endblock %}

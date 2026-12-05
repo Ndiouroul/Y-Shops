@@ -1,12 +1,12 @@
 # syntax=docker/dockerfile:1
 # =============================================================================
-#  y-sops — Dockerfile de reconstruction
+#  y-shops — Dockerfile de reconstruction
 #
 #  ⚠️  Généré à partir de l'arborescence ; le point d'entrée et les dépendances
 #       restent à confirmer avec les vraies sources.
 #
 #  Build :
-#      docker build -f dockerfiles/Dockerfile -t y-sops/app:dev .
+#      docker build -f dockerfiles/Dockerfile -t y-shops/app:dev .
 # =============================================================================
 FROM python:3.12-slim AS runtime
 

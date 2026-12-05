@@ -1,0 +1,13 @@
+{% extends "layouts/dashboard.html" %}
+{% block title %}Nouveau message{% endblock %}
+{% block main %}
+<div class="main-head"><div><div class="crumbs"><a href="{{ url_for('dashboard.messages') }}">Messagerie</a></div><h1>Nouveau message</h1></div></div>
+<form class="card card-body form" method="post" style="max-width:720px">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="field"><label for="to">Destinataire</label><input id="to" name="to" value="{{ to }}" required placeholder="pseudo, email ou boutique:identifiant-public">
+    <span class="help">Pour écrire à une boutique, utilisez « boutique: » suivi de son identifiant (ex. boutique:maison-teranga).</span></div>
+  <div class="field"><label for="subject">Sujet</label><input id="subject" name="subject" value="{{ subject }}" required maxlength="200"></div>
+  <div class="field"><label for="body">Message</label><textarea id="body" name="body" required></textarea></div>
+  <button class="btn" type="submit"><i class="fa-solid fa-paper-plane"></i> Envoyer</button>
+</form>
+{% endblock %}

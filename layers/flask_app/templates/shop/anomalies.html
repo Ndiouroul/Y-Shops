@@ -1,0 +1,24 @@
+{% extends "layouts/dashboard.html" %}
+{% from "partials/macros.html" import status_badge, empty %}
+{% block title %}Anomalies — {{ shop.name }}{% endblock %}
+{% block main %}
+<div class="main-head"><div><div class="crumbs"><a href="{{ url_for('shop_admin.ledger', shop_id=shop.id) }}">Comptabilité</a></div><h1>Anomalies comptables</h1>
+  <p>Chaque écart est conservé. Une correction se fait par une nouvelle écriture autorisée, puis l'anomalie est justifiée ici.</p></div></div>
+<div class="stack">
+  {% for a in items %}
+    <div class="card">
+      <div class="card-head"><div><strong>{{ a.description }}</strong><div class="small muted">{{ a.created_at | dt }} · {{ a.kind }}</div></div>{{ status_badge(a.status) }}</div>
+      <div class="card-body">
+        <ul style="margin:0">{% for p in a.details.get('problems', []) %}<li>{% if p.seq %}Écriture #{{ p.seq }} : {% endif %}{{ p.problem }}</li>{% endfor %}</ul>
+        {% if a.status == 'open' %}
+          <form class="form" method="post" style="margin-top:1rem">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="anomaly_id" value="{{ a.id }}">
+            <div class="field"><label>Justification ou correction effectuée</label><textarea name="resolution" required style="min-height:70px"></textarea></div>
+            <div class="row"><button class="btn btn-sm" name="status" value="justified">Marquer comme justifiée</button><button class="btn btn-sm btn-outline" name="status" value="corrected">Marquer comme corrigée</button></div>
+          </form>
+        {% else %}<p class="small" style="margin:.8rem 0 0"><strong>Résolution :</strong> {{ a.resolution }} <span class="muted">({{ a.resolved_at | dt }})</span></p>{% endif %}
+      </div>
+    </div>
+  {% else %}<div class="card">{{ empty('fa-shield-halved', 'Aucune anomalie détectée.') }}</div>{% endfor %}
+</div>
+{% endblock %}

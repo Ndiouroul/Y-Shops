@@ -1,0 +1,32 @@
+{% extends "layouts/dashboard.html" %}
+{% block title %}Paiement{% endblock %}
+{% block main %}
+<div class="narrow" style="margin:1rem 0">
+  <div class="card">
+    <div class="card-head"><h2>Paiement</h2><span class="badge amber">Mode simulation</span></div>
+    <div class="card-body stack">
+      <p class="notice warn small">Environnement de développement : aucun débit réel. En production, ce paiement passe par PayDunya (Wave, Orange Money…).</p>
+      <dl class="kv">
+        <dt>Référence</dt><dd class="mono">{{ payment.reference }}</dd>
+        <dt>Objet</dt><dd>{{ payment.description }}</dd>
+        <dt>Montant</dt><dd>{{ payment.amount | fcfa }}</dd>
+        {% if payment.gpu_credit_used %}<dt>Rémunération GPU</dt><dd>− {{ payment.gpu_credit_used | fcfa }}</dd>{% endif %}
+        <dt>Reste à payer</dt><dd style="font-size:1.3rem">{{ payment.amount_due | fcfa }}</dd>
+      </dl>
+      {% if payment.status == 'pending' %}
+      <form method="post" class="stack">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="choice">
+          <label><input type="radio" name="method" value="Wave (simulé)" checked><span>Wave</span></label>
+          <label><input type="radio" name="method" value="Orange Money (simulé)"><span>Orange Money</span></label>
+        </div>
+        <div class="row">
+          <button class="btn btn-success" name="outcome" value="success" type="submit"><i class="fa-solid fa-check"></i> Confirmer le paiement</button>
+          <button class="btn btn-danger" name="outcome" value="cancel" type="submit">Annuler</button>
+        </div>
+      </form>
+      {% else %}<p>Ce paiement est déjà traité.</p>{% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

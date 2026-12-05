@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block title %}{{ shop.name }}{% endblock %}
+{% block description %}{{ shop.tagline or shop.description | truncate(150) }}{% endblock %}
+{% block head %}<meta name="theme-color" content="{{ (shop.theme or {}).get('primary', '#1d5bd6') }}">{% endblock %}
+{% block content %}
+<div class="storefront" style="{{ shop.theme | shop_css }}">
+  {% if preview %}
+    <div class="sf-banner"><i class="fa-solid fa-eye"></i> Aperçu privé : cette page n'est pas visible du public
+      ({{ 'boutique masquée faute de capacité' if shop.quota_suspended else 'statut : ' ~ shop.status }}).</div>
+  {% endif %}
+  <section class="sf-hero {{ 'has-cover' if shop.cover }}" {% if shop.cover %}style="background-image:url('{{ shop.cover | media }}')"{% endif %}>
+    <div class="container">
+      <div class="sf-logo">{% if shop.logo %}<img src="{{ shop.logo | media }}" alt="Logo {{ shop.name }}">{% else %}{{ shop.name | initials }}{% endif %}</div>
+      <div style="min-width:240px;flex:1">
+        <span class="sf-tag">{{ {'boutique':'Boutique','fournisseur':'Fournisseur','grossiste':'Grossiste','revendeur':'Revendeur'}[shop.kind] }}</span>
+        <h1 style="margin-top:.5rem">{{ shop.name }}</h1>
+        {% if shop.tagline %}<p>{{ shop.tagline }}</p>{% endif %}
+        <div class="sf-meta">
+          {% if shop.city %}<span><i class="fa-solid fa-location-dot"></i> {{ shop.city }}{% if shop.address %}, {{ shop.address }}{% endif %}</span>{% endif %}
+          <span><i class="fa-solid fa-heart"></i> <span id="likes-count">{{ shop.likes_count }}</span></span>
+          <span><i class="fa-solid fa-user-group"></i> <span id="followers-count">{{ shop.followers_count }}</span> abonnés</span>
+          <span><i class="fa-solid fa-star"></i> <span id="rating-avg">{{ shop.rating_avg }}</span> (<span id="rating-count">{{ shop.rating_count }}</span>)</span>
+        </div>
+      </div>
+      <div class="sf-actions">
+        {% if shop.whatsapp %}<a class="sf-btn accent" href="https://wa.me/{{ shop.whatsapp | replace('+', '') }}" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp"></i> WhatsApp</a>{% endif %}
+        {% if shop.phone %}<a class="sf-btn glass" href="tel:{{ shop.phone }}"><i class="fa-solid fa-phone"></i> Appeler</a>{% endif %}
+        <button class="sf-btn glass {{ 'on' if state.liked }}" type="button" data-reaction="like" data-shop="{{ shop.id }}"><i class="fa-solid fa-heart"></i> J'aime</button>
+        <button class="sf-btn glass {{ 'on' if state.following }}" type="button" data-reaction="follow" data-shop="{{ shop.id }}"><i class="fa-solid fa-bell"></i> <span data-label>{{ 'Abonné' if state.following else "S'abonner" }}</span></button>
+        {% if role %}<a class="sf-btn" href="{{ url_for('shop_admin.appearance', shop_id=shop.id) }}"><i class="fa-solid fa-palette"></i> Personnaliser</a>{% endif %}
+      </div>
+    </div>
+  </section>
+
+  <div class="container" style="padding-top:1.8rem">
+    {% if categories %}
+      <div class="sf-chips" style="margin-bottom:1.3rem">
+        <a class="sf-chip {{ 'active' if not category_id }}" href="{{ url_for('public.shop_page', slug=shop.slug) }}">Tout</a>
+        {% for c in categories %}<a class="sf-chip {{ 'active' if category_id == c.id }}" href="{{ url_for('public.shop_page', slug=shop.slug, categorie=c.id) }}">{{ c.name }}</a>{% endfor %}
+      </div>
+    {% endif %}
+
+    <div class="grid g4">
+      {% for p in products %}
+        <a class="sf-card sf-product" href="{{ url_for('public.product_page', slug=shop.slug, product_id=p.id) }}">
+          <div class="img">{% if p.cover_image %}<img src="{{ p.cover_image | media }}" alt="{{ p.name }}" loading="lazy">{% endif %}</div>
+          <div class="body">
+            <strong>{{ p.name }}</strong>
+            <span class="sf-price">{{ p.price | fcfa }}</span>
+            {% if p.track_stock and p.stock_quantity <= 0 %}<span class="sf-tag soft">Rupture de stock</span>
+            {% elif p.min_order_qty > 1 %}<span class="sf-tag soft">Min. {{ p.min_order_qty }} unités</span>{% endif %}
+          </div>
+        </a>
+      {% else %}
+        <div class="sf-card" style="grid-column:1/-1;padding:2.5rem;text-align:center"><p class="muted" style="margin:0">Aucun produit publié pour le moment.</p></div>
+      {% endfor %}
+    </div>
+
+    {% if shared %}
+      <h2 style="margin-top:2.2rem">Sélection partenaires</h2>
+      <div class="grid g4">
+        {% for p in shared %}
+          <a class="sf-card sf-product" href="{{ url_for('public.product_page', slug=shop.slug, product_id=p.id) }}">
+            <div class="img">{% if p.cover_image %}<img src="{{ p.cover_image | media }}" alt="{{ p.name }}" loading="lazy">{% endif %}</div>
+            <div class="body"><strong>{{ p.name }}</strong><span class="sf-price">{{ p.price | fcfa }}</span><span class="muted small">Proposé avec {{ p.shop.name }}</span></div>
+          </a>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    <div class="grid g3" style="margin-top:2.4rem;align-items:start">
+      <div class="sf-card" style="padding:1.4rem;grid-column:span 2">
+        <h2>À propos</h2>
+        <p>{{ shop.description | nl2br }}</p>
+        {% set pol = shop.policies or {} %}
+        {% if pol.values() | select | list %}
+          <h3 style="margin-top:1.4rem">Conditions de la boutique</h3>
+          <dl class="policy">
+            {% for key, label in policy_fields.items() %}{% if pol.get(key) %}<dt>{{ label }}</dt><dd>{{ pol[key] | nl2br }}</dd>{% endif %}{% endfor %}
+          </dl>
+        {% endif %}
+      </div>
+      <div class="stack">
+        <div class="sf-card" style="padding:1.4rem">
+          <h3>Votre avis</h3>
+          <div class="sf-stars" data-shop="{{ shop.id }}" data-score="{{ state.rating or 0 }}">
+            {% for i in range(1, 6) %}<button type="button" class="{{ 'on' if state.rating and i <= state.rating }}" aria-label="{{ i }} étoile{{ 's' if i > 1 }}">★</button>{% endfor %}
+          </div>
+          <p class="muted small" style="margin:.4rem 0 0">Cliquez pour noter la boutique.</p>
+        </div>
+        <div class="sf-card" style="padding:1.4rem;text-align:center">
+          <h3>QR code de la boutique</h3>
+          {% if shop.qr_code %}<img src="{{ shop.qr_code | media }}" alt="QR code {{ shop.name }}" style="width:160px;margin:.4rem auto;border-radius:12px;background:#fff;padding:6px">{% endif %}
+          <p class="muted small" style="margin:0">Scannez-le pour revenir ici en un instant.</p>
+        </div>
+        {% if current_user and current_user.id != shop.owner_id %}
+          <a class="sf-btn outline" style="width:100%;justify-content:center" href="{{ url_for('dashboard.new_message', to='boutique:' ~ shop.slug, sujet='Question à ' ~ shop.name) }}"><i class="fa-regular fa-comments"></i> Contacter via la messagerie</a>
+        {% endif %}
+      </div>
+    </div>
+    <div class="sf-footer row between muted">
+      <span>{{ shop.name }}{% if shop.email %} · <a href="mailto:{{ shop.email }}">{{ shop.email }}</a>{% endif %}</span>
+      <span>Boutique propulsée par <a href="{{ url_for('public.home') }}">Y-Shops</a></span>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block footer %}{% endblock %}

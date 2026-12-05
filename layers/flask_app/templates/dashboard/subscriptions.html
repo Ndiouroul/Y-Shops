@@ -1,0 +1,80 @@
+{% extends "layouts/dashboard.html" %}
+{% from "partials/macros.html" import meter, status_badge %}
+{% block title %}Packages{% endblock %}
+{% block main %}
+<div class="main-head">
+  <div><h1>Packages & abonnements</h1><p>Paiement à la souscription, 30 jours de validité, 24 h de délai après expiration. Les packages actifs se cumulent.</p></div>
+</div>
+
+<div class="grid g3" style="align-items:start">
+  <div class="card card-body">
+    <h3>Capacités actuelles</h3>
+    {{ meter(cap.used_shops, cap.shops, 'Boutiques') }}<div style="height:.7rem"></div>
+    {{ meter(cap.used_products, cap.products, 'Produits publiés') }}
+    <p class="small muted" style="margin:.8rem 0 0">{% if cap.is_free_plan %}Package Découverte (gratuit).{% else %}{{ cap.packages | length }} package(s) actif(s) cumulé(s).{% endif %}</p>
+    {% if wallet > 0 %}<div class="notice" style="margin-top:.8rem"><i class="fa-solid fa-microchip"></i> {{ wallet | fcfa }} de rémunération GPU seront déduits de votre prochain paiement si vous le souhaitez.</div>{% endif %}
+  </div>
+  <div class="card card-body" style="grid-column:span 2">
+    <h3>Calculer le package adapté</h3>
+    <form class="row">
+      <div class="field"><label>Boutiques</label><input type="number" min="1" name="boutiques" value="{{ need_shops or '' }}" style="width:130px"></div>
+      <div class="field"><label>Produits au total</label><input type="number" min="0" name="produits" value="{{ need_products or '' }}" style="width:150px"></div>
+      <button class="btn btn-outline" type="submit" style="align-self:end">Calculer</button>
+    </form>
+    {% if rec %}<div class="notice" style="margin-top:.8rem">Le moins coûteux : <strong>{{ rec.name }}</strong> ({{ rec.shops }} boutiques, {{ rec.products }} produits) — {{ rec.price | fcfa }} / 30 jours.</div>{% endif %}
+  </div>
+</div>
+
+<h2 style="margin-top:1.8rem">Souscrire</h2>
+<div class="grid g4">
+  {% for t in tiers if t.tier > 1 %}
+    <form class="card tier {{ 'highlight' if rec and rec.tier == t.tier }}" method="post" action="{{ url_for('dashboard.subscribe') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="kind" value="online"><input type="hidden" name="tier" value="{{ t.tier }}">
+      <h3 style="margin:0">{{ t.name }}</h3>
+      <div class="price">{{ t.price | fcfa }}</div>
+      <ul><li><i class="fa-solid fa-store"></i> {{ t.shops }} boutiques</li><li><i class="fa-solid fa-box"></i> {{ t.products }} produits</li></ul>
+      {% if wallet > 0 %}<label class="check small"><input type="checkbox" name="use_gpu_credit" value="1" checked> Déduire ma rémunération GPU</label>{% endif %}
+      <button class="btn {{ '' if rec and rec.tier == t.tier else 'btn-outline' }}" type="submit">Souscrire</button>
+    </form>
+  {% endfor %}
+  <form class="card tier" method="post" action="{{ url_for('dashboard.subscribe') }}" style="background:var(--blue-50)">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="kind" value="local">
+    <h3 style="margin:0">Gestion locale</h3>
+    <div class="price">{{ local_price | fcfa }}</div>
+    <ul><li><i class="fa-solid fa-cash-register"></i> Caisse & stocks</li><li><i class="fa-solid fa-book"></i> Comptabilité vérifiable</li><li><i class="fa-solid fa-chart-column"></i> Rapports</li></ul>
+    {% if wallet > 0 %}<label class="check small"><input type="checkbox" name="use_gpu_credit" value="1" checked> Déduire ma rémunération GPU</label>{% endif %}
+    <button class="btn" type="submit">{{ 'Ajouter 30 jours' if cap.has_local else 'Activer' }}</button>
+  </form>
+</div>
+
+<div class="card" style="margin-top:1.8rem">
+  <div class="card-head"><h3>Historique</h3></div>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Package</th><th>Capacités</th><th>Prix</th><th>Période</th><th>Statut</th><th></th></tr></thead>
+    <tbody>
+      {% for s in subs %}
+        <tr>
+          <td><strong>{{ s.name }}</strong>{% if s.renews_id %}<div class="small muted">renouvellement</div>{% endif %}</td>
+          <td class="small">{% if s.kind == 'online' %}{{ s.shops_quota }} boutiques · {{ s.products_quota }} produits{% else %}Gestion locale{% endif %}</td>
+          <td>{{ s.price | fcfa }}</td>
+          <td class="small">{% if s.starts_at %}{{ s.starts_at | dt('%d/%m/%Y') }} → {{ s.expires_at | dt('%d/%m/%Y %H:%M') }}{% else %}—{% endif %}</td>
+          <td>{{ status_badge(s.status) }}</td>
+          <td class="right">
+            {% if s.status in ('active', 'expired') %}
+            <form method="post" action="{{ url_for('dashboard.subscribe') }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="kind" value="{{ s.kind }}"><input type="hidden" name="tier" value="{{ s.tier }}">
+              {% if s.status == 'active' %}<input type="hidden" name="renew_id" value="{{ s.id }}">{% endif %}
+              {% if wallet > 0 %}<input type="hidden" name="use_gpu_credit" value="1">{% endif %}
+              <button class="btn btn-sm btn-outline" type="submit">Renouveler</button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+      {% else %}<tr><td colspan="6" class="empty">Aucun abonnement payant : vous profitez du package Découverte.</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+</div>
+{% endblock %}

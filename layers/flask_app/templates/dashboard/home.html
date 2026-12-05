@@ -1,0 +1,62 @@
+{% extends "layouts/dashboard.html" %}
+{% from "partials/macros.html" import meter, status_badge, empty %}
+{% block title %}Tableau de bord{% endblock %}
+{% block main %}
+<div class="main-head">
+  <div><h1>Bonjour {{ current_user.first_name or current_user.pseudo }} 👋</h1><p>Voici l'essentiel de votre activité.</p></div>
+  {% if current_user.account_type != 'gpu_contributor' %}<a class="btn" href="{{ url_for('dashboard.shop_new') }}"><i class="fa-solid fa-plus"></i> Nouvelle boutique</a>{% endif %}
+</div>
+
+{% for s in expiring %}
+  <div class="notice warn" style="margin-bottom:1rem"><i class="fa-solid fa-hourglass-half"></i>
+    Votre package <strong>{{ s.name }}</strong> expire le {{ s.expires_at | dt }}.
+    <a href="{{ url_for('dashboard.subscriptions') }}">Renouveler maintenant</a></div>
+{% endfor %}
+
+<div class="grid g4">
+  <div class="card stat"><span class="icon"><i class="fa-solid fa-store"></i></span><div class="label">Boutiques</div><div class="value">{{ my_shops | length }}</div><div class="hint">{{ cap.used_shops }} / {{ cap.shops }} utilisées</div></div>
+  <div class="card stat"><span class="icon"><i class="fa-solid fa-box"></i></span><div class="label">Produits publiés</div><div class="value">{{ stats.published }}</div><div class="hint">{{ stats.products }} au total</div></div>
+  <div class="card stat"><span class="icon"><i class="fa-solid fa-bag-shopping"></i></span><div class="label">Commandes à traiter</div><div class="value">{{ stats.orders_new }}</div><div class="hint">nouvelles demandes</div></div>
+  <div class="card stat"><span class="icon"><i class="fa-solid fa-microchip"></i></span><div class="label">Rémunération GPU</div><div class="value" style="font-size:1.3rem">{{ wallet | fcfa }}</div><div class="hint">IA ce mois : {{ ai_month.total | fcfa }}</div></div>
+</div>
+
+<div class="grid g3" style="margin-top:1.2rem;align-items:start">
+  <div class="card" style="grid-column:span 2">
+    <div class="card-head"><h3>Mes boutiques</h3><a href="{{ url_for('dashboard.shops_list') }}" class="small">Tout voir</a></div>
+    {% if my_shops %}
+    <div class="table-wrap"><table class="table">
+      <tbody>
+      {% for s, r in my_shops %}
+        <tr>
+          <td><div class="row"><span class="avatar" style="background:{{ (s.theme or {}).get('primary', '#1d5bd6') }};color:#fff">{{ s.name | initials }}</span>
+            <div><a href="{{ url_for('shop_admin.overview', shop_id=s.id) }}"><strong>{{ s.name }}</strong></a><div class="small muted">/boutique/{{ s.slug }}</div></div></div></td>
+          <td>{{ status_badge(s.status) }}{% if s.quota_suspended %} <span class="badge amber">Hors capacité</span>{% endif %}</td>
+          <td class="small muted">{{ {'owner':'Propriétaire','manager':'Gérant','seller':'Vendeur'}[r] }}</td>
+          <td class="right"><a class="btn btn-sm btn-outline" href="{{ url_for('shop_admin.overview', shop_id=s.id) }}">Gérer</a></td>
+        </tr>
+      {% endfor %}
+      </tbody></table></div>
+    {% else %}
+      {{ empty('fa-store', "Vous n'avez pas encore de boutique.", url_for('dashboard.shop_new'), 'Créer ma première boutique') }}
+    {% endif %}
+  </div>
+  <div class="stack">
+    <div class="card card-body">
+      <h3>Capacités {% if cap.is_free_plan %}<span class="badge gray">Découverte</span>{% endif %}</h3>
+      {{ meter(cap.used_shops, cap.shops, 'Boutiques') }}
+      <div style="height:.8rem"></div>
+      {{ meter(cap.used_products, cap.products, 'Produits publiés') }}
+      <p class="small muted" style="margin:.8rem 0 0">Gestion locale : {% if cap.has_local %}<span class="badge green">active</span>{% else %}<span class="badge gray">inactive</span>{% endif %}</p>
+      <a class="btn btn-outline btn-sm btn-block" style="margin-top:.8rem" href="{{ url_for('dashboard.subscriptions') }}">Gérer mes packages</a>
+    </div>
+    <div class="card">
+      <div class="card-head"><h3>Notifications</h3><a class="small" href="{{ url_for('dashboard.notifications') }}">Tout voir</a></div>
+      <ul class="timeline" style="padding:0 1.2rem">
+        {% for n in notifications %}
+          <li><span class="ico-round"><i class="fa-regular fa-bell"></i></span><div><a href="{{ n.link or url_for('dashboard.notifications') }}"><strong class="small">{{ n.title }}</strong></a><div class="small muted">{{ n.created_at | dt }}</div></div></li>
+        {% else %}<li class="muted small">Aucune notification.</li>{% endfor %}
+      </ul>
+    </div>
+  </div>
+</div>
+{% endblock %}

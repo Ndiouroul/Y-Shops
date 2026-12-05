@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Commande envoyée{% endblock %}
+{% block content %}
+<div class="storefront" style="{{ shop.theme | shop_css }};padding:4rem 0">
+  <div class="narrow sf-card" style="padding:2rem;text-align:center">
+    <div style="font-size:2.4rem;color:var(--shop-primary)"><i class="fa-solid fa-circle-check"></i></div>
+    <h1>Commande envoyée</h1>
+    <p>Votre demande <strong>{{ order.number }}</strong> ({{ order.quantity }} × {{ order.product.name }}, {{ order.total | fcfa }}) a été transmise à <strong>{{ shop.name }}</strong>.</p>
+    <p class="muted">La boutique vous contactera au {{ order.customer_phone }} pour confirmer la disponibilité et le paiement.</p>
+    <a class="sf-btn" href="{{ url_for('public.shop_page', slug=shop.slug) }}">Retour à la boutique</a>
+  </div>
+</div>
+{% endblock %}

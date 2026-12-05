@@ -1,0 +1,47 @@
+{% extends "layouts/dashboard.html" %}
+{% from "partials/macros.html" import status_badge, empty %}
+{% block title %}Partages — {{ shop.name }}{% endblock %}
+{% block main %}
+<div class="main-head"><div><h1>Partage de produits</h1><p>Proposez vos produits à une autre boutique. Rien n'est partagé sans l'accord explicite du destinataire, dans la limite de ses capacités.</p></div></div>
+<div class="grid g3" style="align-items:start">
+  <div class="stack" style="grid-column:span 2">
+    {% for r in reqs %}
+      {% set incoming = r.to_shop_id == shop.id %}
+      <div class="card">
+        <div class="card-head">
+          <div><strong>{% if incoming %}<i class="fa-solid fa-arrow-down" style="color:var(--green)"></i> De « {{ r.from_shop.name }} »{% else %}<i class="fa-solid fa-arrow-up" style="color:var(--blue-600)"></i> Vers « {{ r.to_shop.name }} »{% endif %}</strong>
+            <div class="small muted">{{ r.created_at | dt }} · {{ r.product_ids | length }} produit(s) · commission {{ r.commission_pct }} %</div></div>
+          {{ status_badge(r.status) }}
+        </div>
+        <div class="card-body stack">
+          <div class="row" style="gap:.4rem">{% for pid in r.product_ids %}{% set p = products_by_id.get(pid) %}<span class="badge {{ 'green' if pid in r.accepted_product_ids else 'gray' }}">{{ p.name if p else pid }}</span>{% endfor %}</div>
+          {% if r.conditions %}<div class="notice small"><strong>Conditions :</strong> {{ r.conditions }}</div>{% endif %}
+          {% if incoming and r.status == 'pending' %}
+            {% set pv = previews[r.id] %}
+            <div class="notice {{ 'warn' if pv.refused }}">Capacité disponible : <strong>{{ pv.free }}</strong> produit(s). {{ pv.accepted | length }} seront intégrés{% if pv.refused %}, {{ pv.refused | length }} ne pourront pas l'être tant que vous n'augmentez pas votre capacité{% endif %}.</div>
+            {% if role in ('owner', 'admin') %}
+            <form method="post" class="row"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="share_id" value="{{ r.id }}">
+              <button class="btn btn-success btn-sm" name="action" value="accept" {{ 'disabled' if not pv.accepted }}>Accepter</button>
+              <button class="btn btn-danger btn-sm" name="action" value="reject">Refuser</button></form>
+            {% else %}<p class="small muted">Seul le propriétaire peut accepter ou refuser.</p>{% endif %}
+          {% endif %}
+          {% if r.status == 'accepted' and role in ('owner', 'admin') %}
+            <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="share_id" value="{{ r.id }}">
+              <button class="btn btn-outline btn-sm" name="action" value="end" data-confirm="Mettre fin à ce partage ? L'historique est conservé.">Mettre fin au partage</button></form>
+          {% endif %}
+        </div>
+      </div>
+    {% else %}<div class="card">{{ empty('fa-handshake', 'Aucune demande de partage.') }}</div>{% endfor %}
+  </div>
+  <form class="card card-body form" method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="propose">
+    <h3>Proposer un partage</h3>
+    <div class="field"><label>Boutique destinataire</label><input name="to_slug" required placeholder="identifiant public, ex. tech-dakar"><span class="help">L'identifiant figure dans l'adresse /boutique/…</span></div>
+    <div class="field"><label>Produits publiés</label>
+      <div style="max-height:220px;overflow:auto;display:grid;gap:.3rem">{% for p in mine %}<label class="check"><input type="checkbox" name="product_ids" value="{{ p.id }}"> {{ p.name }}</label>{% else %}<span class="muted small">Publiez d'abord des produits.</span>{% endfor %}</div></div>
+    <div class="field"><label>Commission (%)</label><input type="number" name="commission_pct" min="0" max="100" step="0.5" value="0"></div>
+    <div class="field"><label>Conditions proposées</label><textarea name="conditions" style="min-height:80px" placeholder="Prix, délais, réapprovisionnement…"></textarea></div>
+    <button class="btn" type="submit">Envoyer la demande</button>
+  </form>
+</div>
+{% endblock %}

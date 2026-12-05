@@ -1,0 +1,20 @@
+{% extends "auth/_layout.html" %}
+{% block title %}Finaliser l'inscription{% endblock %}
+{% block card %}
+<span class="eyebrow">Étape 2 sur 2</span>
+<h1>Bienvenue, {{ req.pseudo }}</h1>
+<p class="muted">Adresse confirmée : <strong>{{ req.email }}</strong>. Complétez votre profil pour activer le compte.</p>
+<form class="form" method="post">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="grid g2">
+    <div class="field"><label for="first_name">Prénom</label><input id="first_name" name="first_name" required autocomplete="given-name"></div>
+    <div class="field"><label for="last_name">Nom</label><input id="last_name" name="last_name" required autocomplete="family-name"></div>
+  </div>
+  <div class="field"><label for="phone">Téléphone</label><input id="phone" type="tel" name="phone" placeholder="+221 77 000 00 00" required autocomplete="tel">
+    <span class="help">Utilisé pour les alertes importantes (SMS) et les retraits.</span></div>
+  <div class="field"><label for="password">Mot de passe</label><input id="password" type="password" name="password" minlength="8" required autocomplete="new-password">
+    <span class="help">8 caractères minimum, avec des lettres et des chiffres.</span></div>
+  <div class="field"><label for="password2">Confirmation</label><input id="password2" type="password" name="password2" minlength="8" required autocomplete="new-password"></div>
+  <button class="btn btn-lg btn-block" type="submit">Activer mon compte</button>
+</form>
+{% endblock %}

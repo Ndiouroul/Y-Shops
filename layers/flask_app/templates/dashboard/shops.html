@@ -1,0 +1,32 @@
+{% extends "layouts/dashboard.html" %}
+{% from "partials/macros.html" import status_badge, empty, meter %}
+{% block title %}Mes boutiques{% endblock %}
+{% block main %}
+<div class="main-head">
+  <div><h1>Mes boutiques</h1><p>{{ cap.used_shops }} boutique(s) publiable(s) sur {{ cap.shops }} · {{ cap.used_products }} produit(s) publié(s) sur {{ cap.products }}.</p></div>
+  <a class="btn" href="{{ url_for('dashboard.shop_new') }}"><i class="fa-solid fa-plus"></i> Nouvelle boutique</a>
+</div>
+{% if my_shops %}
+<div class="grid g3">
+  {% for s, r in my_shops %}
+    {% set c = (s.theme or {}).get('primary', '#1d5bd6') %}
+    <div class="card s-card" style="--c: {{ c }}">
+      <div class="cover" {% if s.cover %}style="background-image:url('{{ s.cover | media }}')"{% endif %}></div>
+      <div class="body">
+        <div class="logo">{% if s.logo %}<img src="{{ s.logo | media }}" alt="">{% else %}{{ s.name | initials }}{% endif %}</div>
+        <div class="row between" style="margin-top:.6rem"><h3 style="margin:0">{{ s.name }}</h3>{{ status_badge(s.status) }}</div>
+        <p class="small muted" style="margin:.2rem 0 .6rem">{{ kinds[s.kind] }} · {{ {'owner':'Propriétaire','manager':'Gérant','seller':'Vendeur'}[r] }}</p>
+        {% if s.quota_suspended %}<div class="notice warn small" style="margin-bottom:.6rem">Masquée : capacité du package dépassée. Elle sera réactivée automatiquement avec un package supérieur.</div>{% endif %}
+        <div class="row">
+          <a class="btn btn-sm" href="{{ url_for('shop_admin.overview', shop_id=s.id) }}">Gérer</a>
+          <a class="btn btn-sm btn-outline" href="{{ url_for('public.shop_page', slug=s.slug) }}" target="_blank">Voir</a>
+          {% if r in ('owner', 'manager') %}<a class="btn btn-sm btn-ghost" href="{{ url_for('shop_admin.appearance', shop_id=s.id) }}"><i class="fa-solid fa-palette"></i></a>{% endif %}
+        </div>
+      </div>
+    </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="card">{{ empty('fa-store', "Créez votre première boutique : le package Découverte est gratuit.", url_for('dashboard.shop_new'), 'Créer une boutique') }}</div>
+{% endif %}
+{% endblock %}
