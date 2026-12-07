@@ -8,13 +8,13 @@ from sqlalchemy import Date, DateTime, Numeric, select
 
 from ..db import Session
 from ..models import (Anomaly, Category, DailyClosure, JournalLine, LedgerEvent, Order, Product, ProductRevision, Purchase,
-                      Sale, Shop, ShopMember, StockMovement, Supplier)
+                      Sale, Shop, ShopMember, StockLot, StockMovement, Supplier)
 from ..utils import DomainError, sha256, utcnow
 from . import accounting, packages, storage
 from .common import audit, emit
 
 # Ordre d'insertion respectant les clés étrangères
-MODELS = [Shop, Category, Supplier, Product, ProductRevision, ShopMember, LedgerEvent, JournalLine, Sale, Purchase,
+MODELS = [Shop, Category, Supplier, Product, ProductRevision, ShopMember, LedgerEvent, JournalLine, Sale, Purchase, StockLot,
           StockMovement, DailyClosure, Anomaly, Order]
 
 

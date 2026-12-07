@@ -25,6 +25,11 @@ class Config:
         self.CURRENCY = os.getenv("APP_CURRENCY", "XOF")
 
         # Mail (Cons Mail : si non configuré, les emails sont journalisés)
+        # Livraisons : obligatoirement par Y-Transit (API partenaires v1). Non raccordé = retrait seulement.
+        self.YTRANSIT_URL = (os.getenv("YTRANSIT_URL") or "").rstrip("/")
+        self.YTRANSIT_API_KEY = os.getenv("YTRANSIT_API_KEY", "")
+        self.YTRANSIT_WEBHOOK_SECRET = os.getenv("YTRANSIT_WEBHOOK_SECRET", "")
+        self.YTRANSIT_TIMEOUT = float(os.getenv("YTRANSIT_TIMEOUT_SECONDS", "10") or 10)
         self.MAIL_SERVER = os.getenv("MAIL_SERVER", "")
         self.MAIL_PORT = int(os.getenv("MAIL_PORT", "587"))
         self.MAIL_USERNAME = os.getenv("MAIL_USERNAME", "")
@@ -40,10 +45,25 @@ class Config:
         self.PAYDUNYA_PRIVATE_KEY = os.getenv("PAYDUNYA_PRIVATE_KEY", "")
         self.PAYDUNYA_TOKEN = os.getenv("PAYDUNYA_TOKEN", "")
 
-        # Workshop Cloud (serveur GPU) : si absent, moteur local de repli
-        self.WORKSHOP_URL = (os.getenv("WORKSHOP_URL") or "").rstrip("/")
-        self.WORKSHOP_TOKEN = os.getenv("WORKSHOP_TOKEN", "")
-        # Jeton des appels serveur à serveur (Workshop -> Y-Shops)
+        # Serveur GPU Cons Y-GPU (readme_cons §11) : validation des produits (texte + images) et rédaction des
+        # descriptions par le modèle de conversation propre à Y-Shops. Sans Y-GPU : moteur local de repli.
+        self.YGPU_ENABLED = _bool("YGPU_ENABLED", False)
+        self.YGPU_BASE_URL = (os.getenv("YGPU_BASE_URL") or "").rstrip("/")
+        self.YGPU_API_KEY = os.getenv("YGPU_API_KEY", "")
+        self.YGPU_CALLBACK_SECRET = os.getenv("YGPU_CALLBACK_SECRET", "")
+        self.YGPU_MEDIA_BASE_URL = (os.getenv("YGPU_MEDIA_BASE_URL") or "").rstrip("/")
+        self.YGPU_VALIDATION_TIMEOUT = float(os.getenv("YGPU_VALIDATION_TIMEOUT", "30") or 30)
+        self.YGPU_CONVERSATION_TIMEOUT = float(os.getenv("YGPU_CONVERSATION_TIMEOUT", "60") or 60)
+        self.YGPU_USER_AGENT = "Y-Shops/1"
+        # Socle Cons : versions minimales des clients (§24), langues proposées (§33).
+        self.MIN_CLIENT_VERSIONS = os.getenv("MIN_CLIENT_VERSIONS", "")
+        self.LANGUAGES = os.getenv("LANGUAGES", "fr,en")
+        # Relations ArangoDB (§35) : vide = projection désactivée (tests, développement sans ArangoDB).
+        self.ARANGO_URL = (os.getenv("ARANGO_URL") or "").rstrip("/")
+        self.ARANGO_DB = os.getenv("ARANGO_DB", "yshops")
+        self.ARANGO_USER = os.getenv("ARANGO_USER", "root")
+        self.ARANGO_PASSWORD = os.getenv("ARANGO_PASSWORD", "")
+        # Jeton des appels serveur à serveur (métriques, tâches internes)
         self.SERVICE_TOKEN = os.getenv("YSHOPS_SERVICE_TOKEN", "")
 
         self.KAFKA_BROKERS = os.getenv("KAFKA_BROKERS", "")

@@ -10,7 +10,6 @@
         <dt>Référence</dt><dd class="mono">{{ payment.reference }}</dd>
         <dt>Objet</dt><dd>{{ payment.description }}</dd>
         <dt>Montant</dt><dd>{{ payment.amount | fcfa }}</dd>
-        {% if payment.gpu_credit_used %}<dt>Rémunération GPU</dt><dd>− {{ payment.gpu_credit_used | fcfa }}</dd>{% endif %}
         <dt>Reste à payer</dt><dd style="font-size:1.3rem">{{ payment.amount_due | fcfa }}</dd>
       </dl>
       {% if payment.status == 'pending' %}

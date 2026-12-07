@@ -30,9 +30,29 @@ def tick(now=None):
         report["ai_statements"] = ai.monthly_statements(previous_period)
         Session.commit()
 
+    report["ai_validations"] = _safe(ai.advance_pending)
+    Session.commit()
+    from . import transit
+    report["transit"] = _safe(transit.process_pending)
+    Session.commit()
     report["published_events"] = publish_outbox()
     Session.commit()
+    # Socle Cons : sauvegardes chiffrées (§26), relations ArangoDB (§35).
+    from . import graph, platform
+    report["backups"] = _safe(platform.scheduled)
+    Session.commit()
+    report["graph"] = _safe(graph.sync)
     return report
+
+
+def _safe(fn):
+    """Une étape en échec n'empêche pas les suivantes (journalisée, nouvel essai au tick suivant)."""
+    try:
+        return fn()
+    except Exception as exc:
+        Session.rollback()
+        log.exception("Étape %s en échec", getattr(fn, "__qualname__", fn))
+        return f"erreur : {type(exc).__name__}"
 
 
 _producer = None
@@ -64,12 +84,19 @@ def publish_outbox(batch=200):
         return 0
     if producer is None:
         return 0
+    from types import SimpleNamespace
+    from ..socle import events as cons_events
     for ev in events:
         ev.attempts += 1
         try:
             topic = "yshops." + ev.event_type.split(".")[0]
-            producer.produce(topic, key=ev.id, value=json.dumps({"id": ev.id, "type": ev.event_type,
-                                                                   "at": ev.created_at.isoformat(), "data": ev.payload}))
+            payload = ev.payload or {}
+            env = cons_events.envelope(SimpleNamespace(
+                id=ev.id, event_type=ev.event_type, occurred_at=ev.created_at, payload=payload, seq=None,
+                correlation_id=payload.get("correlation_id"),
+                entity_id=payload.get("entity_id") or payload.get("product_id") or payload.get("shop_id")
+                or payload.get("order_id") or payload.get("request_id")), "y-shops")
+            producer.produce(topic, key=ev.id, value=json.dumps(env, default=str))
             ev.published_at = utcnow()
         except Exception as exc:
             log.warning("Publication %s échouée : %s", ev.id, exc)

@@ -19,7 +19,6 @@ ACCOUNT_TYPES = {
     "supplier": "Fournisseur",
     "wholesaler": "Grossiste",
     "reseller": "Revendeur",
-    "gpu_contributor": "Contributeur GPU indépendant",
 }
 SIGNUP_TTL = timedelta(hours=24)
 RESET_TTL = timedelta(hours=1)
@@ -68,6 +67,41 @@ def request_signup(email, pseudo, account_type, base_url):
     return req, raw
 
 
+RESEND_COOLDOWN = timedelta(minutes=2)
+
+
+def _resend_signup(req, base_url):
+    """Nouveau lien pour une inscription encore en attente (lien expiré ou jamais reçu). Silencieux ;
+    au plus un envoi toutes les 2 minutes par demande ; l'ancien lien cesse de fonctionner."""
+    if req is None or req.status != "pending":
+        return False
+    if Session.scalar(select(User.id).where(func.lower(User.email) == req.email.lower())):
+        return False  # compte déjà créé entre-temps
+    if req.expires_at and req.expires_at - SIGNUP_TTL > utcnow() - RESEND_COOLDOWN:
+        return False
+    raw = token()
+    req.token_hash = sha256(raw)
+    req.expires_at = utcnow() + SIGNUP_TTL
+    Session.flush()
+    link = f"{base_url.rstrip('/')}/inscription/confirmation/{raw}"
+    mailer.send_email(req.email, "Confirmez votre inscription sur Y-Shops", "signup",
+                      pseudo=req.pseudo, link=link, text=f"Confirmez votre inscription : {link}")
+    return True
+
+
+def resend_signup_from_token(raw_token, base_url):
+    """Depuis un lien expiré : le nouveau lien part à l'adresse de la demande, jamais ailleurs."""
+    req = Session.scalar(select(SignupRequest).where(SignupRequest.token_hash == sha256(raw_token or "")))
+    return _resend_signup(req, base_url)
+
+
+def resend_signup_by_email(email, base_url):
+    """« Je n'ai pas reçu mon lien » : nouvel envoi si une inscription attend sa confirmation pour cette adresse."""
+    email = clean_email(email)
+    req = Session.scalar(select(SignupRequest).where(SignupRequest.email == email, SignupRequest.status == "pending"))
+    return _resend_signup(req, base_url)
+
+
 def get_signup(raw_token):
     req = Session.scalar(select(SignupRequest).where(SignupRequest.token_hash == sha256(raw_token or "")))
     if not req:
@@ -75,7 +109,7 @@ def get_signup(raw_token):
     if req.status != "pending":
         raise DomainError("Cette inscription a déjà été finalisée.")
     if req.expires_at < utcnow():
-        raise DomainError("Ce lien a expiré. Recommencez votre inscription.")
+        raise DomainError("Ce lien a expiré. Demandez-en un nouveau ci-dessous.")
     return req
 
 
@@ -109,7 +143,8 @@ def attach_invitations(user):
 
 
 def authenticate(identifier, password):
-    user = _user_by_login(identifier)
+    """Connexion par nom d'utilisateur (pseudo) uniquement ; l'email ne sert qu'aux liens de validation."""
+    user = Session.scalar(select(User).where(func.lower(User.pseudo) == (identifier or "").strip().lower()))
     if not user or not check_password_hash(user.password_hash, password or ""):
         audit(user.id if user else None, "auth.failed", "user", user.id if user else "", login=(identifier or "")[:60])
         raise DomainError("Identifiants incorrects.")
@@ -198,3 +233,21 @@ def ensure_admin(cfg):
                 email_verified_at=utcnow())
     Session.add(user)
     return user
+
+
+TIMEZONES = ("Africa/Dakar", "Africa/Abidjan", "Africa/Bamako", "Africa/Conakry", "Africa/Nouakchott",
+             "Africa/Banjul", "Africa/Lagos", "Africa/Casablanca", "Europe/Paris", "Europe/London",
+             "America/New_York", "UTC")
+
+
+def set_regional(user, language, timezone, languages_config):
+    """Langue et fuseau préférés (readme_cons §33) ; stockage interne toujours en UTC."""
+    from ..socle import regional
+    if language not in regional.available(languages_config):
+        raise DomainError("Langue non disponible.")
+    if timezone not in TIMEZONES:
+        raise DomainError("Fuseau horaire non pris en charge.")
+    before = {"language": user.language, "timezone": user.timezone}
+    user.language, user.timezone = language, timezone
+    audit(user.id, "account.regional_updated", "user", user.id, before=before,
+          after={"language": language, "timezone": timezone})

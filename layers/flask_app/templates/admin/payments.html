@@ -8,7 +8,7 @@
   <thead><tr><th>Référence</th><th>Utilisateur</th><th>Objet</th><th>Montant</th><th>Prestataire</th><th>Date</th><th>Statut</th></tr></thead>
   <tbody>{% for p in items %}<tr>
     <td class="mono small">{{ p.reference }}</td><td class="small">{{ p.user.pseudo }}</td><td class="small">{{ p.description }}</td>
-    <td class="nowrap">{{ p.amount | fcfa }}{% if p.gpu_credit_used %}<div class="small muted">dont GPU {{ p.gpu_credit_used | fcfa }}</div>{% endif %}</td>
+    <td class="nowrap">{{ p.amount | fcfa }}</td>
     <td class="small">{{ p.provider }}</td><td class="small nowrap">{{ p.created_at | dt }}</td><td>{{ status_badge(p.status) }}</td>
   </tr>{% else %}<tr><td colspan="7" class="empty">Aucun paiement.</td></tr>{% endfor %}</tbody>
 </table></div></div>

@@ -1,12 +1,11 @@
-"""Administration de la plateforme : utilisateurs, modération, retraits GPU, mise en avant."""
+"""Administration de la plateforme : utilisateurs, modération, paiements, mise en avant."""
 from datetime import timedelta
 
-from flask import Blueprint, flash, g, redirect, render_template, request, url_for
+from flask import Blueprint, abort, flash, g, redirect, render_template, request, url_for
 from sqlalchemy import func, or_, select
 
 from ..db import Session
-from ..models import AuditLog, Payment, Product, Shop, Subscription, User, Withdrawal
-from ..services import payments
+from ..models import AuditLog, Payment, Product, Shop, Subscription, User
 from ..services import products as product_service
 from ..services.common import audit
 from ..utils import DomainError, NotFound, utcnow
@@ -25,7 +24,6 @@ def home():
         "users": count(User), "shops": count(Shop), "active_shops": count(Shop, Shop.status == "active"),
         "products": count(Product, Product.status == "published"),
         "subs": count(Subscription, Subscription.status == "active"), "revenue": revenue,
-        "withdrawals": count(Withdrawal, Withdrawal.status.in_(("requested", "verifying", "transferring"))),
     }
     logs = Session.scalars(select(AuditLog).order_by(AuditLog.created_at.desc()).limit(25)).all()
     return render_template("admin/home.html", stats=stats, logs=logs)
@@ -43,9 +41,6 @@ def users():
             user.status = "suspended"
         elif action == "activate":
             user.status = "active"
-        elif action == "credit_gpu":
-            payments.credit_contribution(user.id, request.form.get("amount"), request.form.get("reference") or f"admin-{utcnow():%Y%m%d%H%M%S}",
-                                         source="admin", admin=g.user.id)
         audit(g.user.id, f"admin.user.{action}", "user", user.id)
         flash("Action effectuée.", "success")
         return redirect(url_for("admin.users", q=request.args.get("q", "")))
@@ -80,22 +75,26 @@ def moderation():
     return render_template("admin/moderation.html", products=recent, shops=shops, now=utcnow())
 
 
-@bp.route("/retraits", methods=["GET", "POST"])
-@admin_required
-def withdrawals():
-    if request.method == "POST":
-        wd = Session.get(Withdrawal, request.form.get("withdrawal_id"))
-        if not wd:
-            raise NotFound("Demande introuvable.")
-        payments.process_withdrawal(g.user, wd, request.form.get("status"), request.form.get("note", ""))
-        flash("Retrait mis à jour.", "success")
-        return redirect(url_for("admin.withdrawals"))
-    items = Session.scalars(select(Withdrawal).order_by(Withdrawal.created_at.desc()).limit(200)).all()
-    return render_template("admin/withdrawals.html", items=items, statuses=payments.WITHDRAWAL_STATUSES, methods=payments.WITHDRAWAL_METHODS)
-
-
 @bp.route("/paiements")
 @admin_required
 def all_payments():
     items = Session.scalars(select(Payment).order_by(Payment.created_at.desc()).limit(300)).all()
     return render_template("admin/payments.html", items=items)
+
+
+@bp.route("/sauvegardes", methods=["GET", "POST"])
+@admin_required
+def backups():
+    """Sauvegardes chiffrées (readme_cons §26) : état, archives, demandes exécutées par le worker."""
+    from ..services import graph, platform
+    if not g.user.is_system:  # administrateur système (dashwood) uniquement
+        abort(404)
+    if request.method == "POST":
+        platform.request_action(g.user, request.form.get("action"), request.form.get("name", ""))
+        flash("Demande enregistrée : le worker l'exécute dans la minute.", "success")
+        return redirect(url_for("admin.backups"))
+    try:
+        graph_stats = graph.stats()
+    except Exception:
+        graph_stats = None
+    return render_template("admin/backups.html", b=platform.overview(), graph_stats=graph_stats)

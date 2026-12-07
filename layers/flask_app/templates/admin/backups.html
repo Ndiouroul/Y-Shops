@@ -1,0 +1,38 @@
+{% extends "layouts/dashboard.html" %}
+{% from "partials/macros.html" import status_badge %}
+{% block title %}Sauvegardes — Administration{% endblock %}
+{% block main %}
+<div class="main-head"><div><h1>Sauvegardes</h1><p>Archives chiffrées et vérifiées : base PostgreSQL (quotidienne), fichiers SeaweedFS et relations ArangoDB (hebdomadaires), test de restauration hebdomadaire.</p></div></div>
+{% include "admin/_tabs.html" %}
+{% if not b.enabled %}<div class="notice warn" style="margin-bottom:1rem">Dossier de sauvegarde absent : les sauvegardes sont désactivées sur cette installation.</div>{% endif %}
+<div class="grid g3" style="margin-bottom:1rem">
+  <div class="card stat"><div class="label">Base de données</div><div class="value small">{{ b.last_sql.at[:16].replace('T', ' ') if b.last_sql else '—' }}</div><div class="hint">dernière sauvegarde réussie (UTC)</div></div>
+  <div class="card stat"><div class="label">Fichiers et relations</div><div class="value small">{{ b.last_files.at[:16].replace('T', ' ') if b.last_files else '—' }}</div><div class="hint">dernière archive réussie (UTC)</div></div>
+  <div class="card stat"><div class="label">Test de restauration</div><div class="value small">{{ b.last_restore.at[:16].replace('T', ' ') if b.last_restore else '—' }}</div><div class="hint">dernier test réussi (UTC)</div></div>
+</div>
+<div class="grid g2" style="align-items:start">
+  <div class="card card-body">
+    <h3>Demander une opération</h3>
+    <form class="row" method="post" style="gap:.5rem;flex-wrap:wrap">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn-sm" name="action" value="backup">Sauvegarder maintenant</button>
+      <button class="btn btn-sm btn-outline" name="action" value="restore_test">Tester une restauration</button>
+    </form>
+    <h3 style="margin-top:1rem">Demandes récentes</h3>
+    <div class="table-wrap"><table class="table"><thead><tr><th>Opération</th><th>Date</th><th>Statut</th><th>Résultat</th></tr></thead><tbody>
+      {% for r in b.requests %}<tr><td class="small">{{ r.action }} {{ r.name }}</td><td class="small nowrap">{{ r.created_at | dt }}</td><td>{{ status_badge(r.status) }}</td><td class="small">{{ r.result }}</td></tr>
+      {% else %}<tr><td colspan="4" class="empty">Aucune demande.</td></tr>{% endfor %}
+    </tbody></table></div>
+    <h3 style="margin-top:1rem">Relations (ArangoDB)</h3>
+    {% if graph_stats %}<dl class="kv">{% for c, n in graph_stats.items() %}<dt>{{ c }}</dt><dd>{{ n }}</dd>{% endfor %}</dl>
+    {% elif graph_stats is none %}<p class="small muted">ArangoDB injoignable : la projection reprendra automatiquement.</p>
+    {% else %}<p class="small muted">Projection des relations non configurée.</p>{% endif %}
+  </div>
+  <div class="card"><div class="table-wrap"><table class="table">
+    <thead><tr><th>Archive</th><th>Type</th><th>Taille</th><th></th></tr></thead>
+    <tbody>{% for a in b.archives %}<tr><td class="mono small">{{ a.name }}</td><td class="small">{{ a.kind }}</td><td class="small nowrap">{{ (a.size / 1048576) | round(1) }} Mo</td>
+      <td><form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="name" value="{{ a.name }}"><button class="btn btn-sm btn-outline" name="action" value="verify">Vérifier</button></form></td></tr>
+    {% else %}<tr><td colspan="4" class="empty">Aucune archive.</td></tr>{% endfor %}</tbody>
+  </table></div></div>
+</div>
+{% endblock %}

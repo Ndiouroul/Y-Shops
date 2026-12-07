@@ -171,33 +171,28 @@ def test_daily_closure_signed(make_user, make_shop):
 
 
 # ------------------------------------------------------------------ paiements
-def test_payment_idempotent_and_gpu_credit(app, make_user):
+def test_payment_idempotent(app, make_user):
     u = make_user()
-    assert payments.credit_contribution(u.id, 3000, "ref-1") is True
-    assert payments.credit_contribution(u.id, 3000, "ref-1") is False  # rejouée : jamais deux fois
-    assert payments.wallet_balance(u.id) == Decimal("3000")
     sub = packages.create_subscription(u, "online", 2)
     with app.test_request_context("/"):
         pay = payments.start_payment(u, "subscription", sub.id, sub.price, "Classic")
     Session.commit()
-    assert pay.gpu_credit_used == Decimal("3000") and pay.amount_due == Decimal("2000")
+    assert pay.amount_due == pay.amount and pay.gpu_credit_used == 0
     payments.complete_payment(pay, "evt-1")
     payments.complete_payment(pay, "evt-1")
     Session.commit()
     assert pay.status == "completed"
     assert Session.get(Subscription, sub.id).status == "active"
-    assert payments.wallet_balance(u.id) == 0
 
 
-def test_failed_payment_restores_gpu_credit(app, make_user):
+def test_failed_payment_activates_nothing(app, make_user):
     u = make_user()
-    payments.credit_contribution(u.id, 1000, "ref-2")
     sub = packages.create_subscription(u, "online", 2)
     with app.test_request_context("/"):
         pay = payments.start_payment(u, "subscription", sub.id, sub.price, "Classic")
     payments.fail_payment(pay, "evt-fail")
     Session.commit()
-    assert payments.wallet_balance(u.id) == Decimal("1000")
+    assert pay.status == "cancelled"
     assert Session.get(Subscription, sub.id).status != "active"
 
 

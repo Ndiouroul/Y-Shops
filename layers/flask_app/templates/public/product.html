@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "socle/territory.html" import territory_fields %}
 {% block title %}{{ product.name }} — {{ shop.name }}{% endblock %}
 {% block description %}{{ product.description | truncate(150) }}{% endblock %}
 {% block content %}
@@ -39,13 +40,16 @@
           <div class="field"><label for="qty">Quantité</label><input id="qty" type="number" name="quantity" min="{{ product.min_order_qty }}" {% if product.track_stock %}max="{{ product.stock_quantity }}"{% endif %} value="{{ product.min_order_qty }}" required></div>
           <div class="field"><label>Mode</label>
             <div class="row"><label class="check"><input type="radio" name="delivery_mode" value="pickup" checked> Retrait</label>
-              <label class="check"><input type="radio" name="delivery_mode" value="delivery"> Livraison</label></div></div>
+              {% if transit_ok and shop.commune_code %}<label class="check"><input type="radio" name="delivery_mode" value="delivery"> Livraison Y-Transit</label>{% endif %}</div></div>
         </div>
         <div class="grid g2">
           <div class="field"><label for="cn">Nom</label><input id="cn" name="customer_name" required value="{{ current_user.display_name if current_user else '' }}"></div>
           <div class="field"><label for="cp">Téléphone</label><input id="cp" type="tel" name="customer_phone" required value="{{ current_user.phone if current_user else '' }}"></div>
         </div>
-        <div class="field hidden" id="address-box"><label for="addr">Adresse de livraison</label><input id="addr" name="address"></div>
+        {% if transit_ok and shop.commune_code %}<div class="hidden" id="address-box">
+          {{ territory_fields(senegal_options, required=False, prefix='') }}
+          <div class="field"><label for="addr">Adresse complète de livraison</label><input id="addr" name="address" maxlength="240" placeholder="Quartier, rue, numéro, repère"></div>
+          <p class="muted small" style="margin:0">Livraison organisée par Y-Transit ; les frais vous sont communiqués à la confirmation.</p></div>{% endif %}
         <div class="field"><label for="cm">Message (facultatif)</label><textarea id="cm" name="message" style="min-height:70px"></textarea></div>
         {% set pol = shop.policies or {} %}
         {% if pol.values() | select | list %}

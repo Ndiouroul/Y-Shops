@@ -1,22 +1,37 @@
 name: y-shops
+# Pile Y-Shops (layers/flask_app). Pile de données Cons (readme_cons §35) : PostgreSQL (source de vérité),
+# SeaweedFS (fichiers : photos, factures, archives), ArangoDB (relations boutique / gérant / vendeur / produit /
+# abonnement / commande / vote). Démarrer d'abord la pile GPUServeur (réseau opencore-ygpu).
 
 # Valeurs sensibles : aucune valeur par défaut. Elles doivent venir de .env (voir .env.example).
 x-app-env: &app-env
   APP_ENV: ${APP_ENV:-development}
   SECRET_KEY: ${SECRET_KEY:?SECRET_KEY doit etre defini dans .env}
-  POSTGRES_DSN: postgresql+psycopg://${POSTGRES_USER:-yshops}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD doit etre defini dans .env}@postgres:5432/${POSTGRES_DB:-yshops}
+  POSTGRES_DSN: postgresql+psycopg://${POSTGRES_USER:-yshops}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD doit etre defini dans .env}@yshops-postgres:5432/${POSTGRES_DB:-yshops}
   POSTGRES_ECHO: ${POSTGRES_ECHO:-false}
   STORAGE_PATH: /app/storage
-  STORAGE_BACKEND: ${STORAGE_BACKEND:-local}
-  SEAWEED_ENDPOINT: ${SEAWEED_ENDPOINT:-http://seaweedfs:8333}
-  SEAWEED_BUCKET: ${SEAWEED_BUCKET:-yshops-files}
-  KAFKA_BROKERS: ${KAFKA_BROKERS:-}
+  # Fichiers (images, PDF, archives) : SeaweedFS, toujours actif.
+  STORAGE_BACKEND: ${YS_STORAGE_BACKEND:-s3}
+  SEAWEED_ENDPOINT: ${YS_SEAWEED_ENDPOINT:-http://yshops-seaweedfs:8333}
+  SEAWEED_BUCKET: ${YS_SEAWEED_BUCKET:-yshops-files}
+  SEAWEED_ACCESS_KEY: ${YS_SEAWEED_ACCESS_KEY:?YS_SEAWEED_ACCESS_KEY doit etre defini dans .env}
+  SEAWEED_SECRET_KEY: ${YS_SEAWEED_SECRET_KEY:?YS_SEAWEED_SECRET_KEY doit etre defini dans .env}
+  # Relations entre entités (projection de PostgreSQL, reconstruite à volonté) : ArangoDB.
+  ARANGO_URL: ${YS_ARANGO_URL:-http://yshops-arango:8529}
+  ARANGO_DB: ${YS_ARANGO_DB:-yshops}
+  ARANGO_USER: ${YS_ARANGO_USER:-root}
+  ARANGO_PASSWORD: ${YS_ARANGO_PASSWORD:?YS_ARANGO_PASSWORD doit etre defini dans .env}
+  KAFKA_BROKERS: ${YS_KAFKA_BROKERS:-}
   PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://localhost:5006}
   PAYMENT_PROVIDER: ${PAYMENT_PROVIDER:-simulation}
   SEED_DEMO: ${SEED_DEMO:-false}
   TRUSTED_PROXY_COUNT: ${TRUSTED_PROXY_COUNT:-0}
   FORWARDED_ALLOW_IPS: ${FORWARDED_ALLOW_IPS:-127.0.0.1}
   SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-false}
+  BACKUP_DIR: /backups
+  # Serveur GPU Cons (readme_cons §11) : réseau opencore-ygpu, alias « y-shops » pour les liens d'images signés.
+  YGPU_BASE_URL: ${YGPU_BASE_URL:-http://ygpu:8000/api/v1}
+  YGPU_MEDIA_BASE_URL: ${YGPU_MEDIA_BASE_URL:-http://y-shops:8000}
 
 x-hardening: &hardening
   read_only: true
@@ -26,16 +41,16 @@ x-hardening: &hardening
   restart: unless-stopped
 
 services:
-  postgres:
-    image: postgres:16-alpine
+  yshops-postgres:
     container_name: yshops-postgres
+    image: postgres:16-alpine
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-yshops}
       POSTGRES_USER: ${POSTGRES_USER:-yshops}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD doit etre defini dans .env}
     # Pas de port publié : base accessible uniquement depuis le réseau interne.
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
+    volumes: [postgres_data:/var/lib/postgresql/data]
+    networks: [backend]
     security_opt: ["no-new-privileges:true"]
     restart: unless-stopped
     healthcheck:
@@ -44,65 +59,93 @@ services:
       timeout: 5s
       retries: 20
 
-  backend:
+  yshops-backend:
+    container_name: yshops-backend
     <<: *hardening
     build:
       context: .
       dockerfile: dockerfiles/Dockerfile.flask
     image: y-shops/backend:dev
-    container_name: yshops-backend
     env_file: [.env]
     environment: *app-env
     # Publié sur l'interface locale uniquement : exposer via un reverse proxy HTTPS.
     ports:
       - "127.0.0.1:${APP_PORT:-5006}:8000"
-    volumes:
-      - yshops_storage:/app/storage
+    volumes: [yshops_storage:/app/storage, yshops_backups:/backups:ro]
+    networks:
+      backend:
+      frontend:
+      opencore:
+        aliases: [y-shops]
     depends_on:
-      postgres:
-        condition: service_healthy
+      yshops-postgres: {condition: service_healthy}
 
-  # Tâches planifiées : expirations, préavis, clôtures de minuit, relevés IA, outbox -> Redpanda.
-  worker:
+  # Tâches planifiées : expirations, clôtures, relevés et validations IA, sauvegardes, relations ArangoDB, outbox.
+  yshops-worker:
+    container_name: yshops-worker
     <<: *hardening
     image: y-shops/backend:dev
-    container_name: yshops-worker
     command: ["python", "-m", "yshops.worker"]
-    env_file: [.env]
+    # .backup.env : clé de chiffrement des sauvegardes, réservée au worker (jamais au conteneur web).
+    env_file: [.env, .backup.env]
     environment:
       <<: *app-env
       SEED_DEMO: "false"
-    volumes:
-      - yshops_storage:/app/storage
+    volumes: [yshops_storage:/app/storage, yshops_backups:/backups]
+    networks: [backend, frontend, opencore]
+    healthcheck: {disable: true}
     depends_on:
-      backend:
-        condition: service_started
+      yshops-backend: {condition: service_started}
 
-  # Services optionnels : docker compose --profile full up
-  seaweedfs:
-    profiles: ["full"]
-    image: chrislusf/seaweedfs:latest
+  # Relations entre entités : ArangoDB, toujours actif (projection de PostgreSQL, source de vérité).
+  yshops-arango:
+    container_name: yshops-arango
+    image: arangodb:3.12
+    environment:
+      ARANGO_ROOT_PASSWORD: ${YS_ARANGO_PASSWORD:?YS_ARANGO_PASSWORD doit etre defini dans .env}
+    volumes: [yshops_arango:/var/lib/arangodb3]
+    networks: [backend]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+
+  # Fichiers (images, PDF, pièces…) : SeaweedFS, toujours actif (pile de données Cons).
+  yshops-seaweedfs:
     container_name: yshops-seaweedfs
-    command: ["server", "-s3", "-s3.port=8333", "-s3.config=/etc/seaweedfs/s3.json", "-dir=/data", "-master.volumeSizeLimitMB=1024"]
+    image: chrislusf/seaweedfs:3.80
+    command: ["server", "-s3", "-s3.port=8333", "-s3.config=/etc/seaweedfs/s3.json", "-dir=/data",
+              "-master.volumeSizeLimitMB=1024"]
     volumes:
-      - seaweed_data:/data
-      - ./seaweedfs-s3.json:/etc/seaweedfs/s3.json:ro
+      - yshops_seaweed:/data
+      - ./seaweedfs-s3.local.json:/etc/seaweedfs/s3.json:ro   # généré, non versionné (clés YS_SEAWEED_*)
+    networks: [backend]
     security_opt: ["no-new-privileges:true"]
     restart: unless-stopped
 
-  redpanda:
-    profiles: ["full"]
-    image: redpandadata/redpanda:latest
+  # Événements (facultatif) : docker compose --profile events up, avec YS_KAFKA_BROKERS=yshops-redpanda:9092
+  yshops-redpanda:
     container_name: yshops-redpanda
+    profiles: ["events"]
+    image: redpandadata/redpanda:v24.2.7
     command: ["redpanda", "start", "--smp=1", "--memory=1G", "--reserve-memory=0M", "--overprovisioned", "--node-id=0", "--check=false",
-              "--kafka-addr=PLAINTEXT://0.0.0.0:9092", "--advertise-kafka-addr=PLAINTEXT://redpanda:9092"]
-    volumes:
-      - redpanda_data:/var/lib/redpanda
+              "--kafka-addr=PLAINTEXT://0.0.0.0:9092", "--advertise-kafka-addr=PLAINTEXT://yshops-redpanda:9092"]
+    volumes: [redpanda_data:/var/lib/redpanda]
+    networks: [backend]
     security_opt: ["no-new-privileges:true"]
     restart: unless-stopped
+
+networks:
+  frontend:
+  backend:
+    internal: true
+  # Réseau partagé avec le serveur GPU (créé par la pile GPUServeur, à démarrer en premier).
+  opencore:
+    name: opencore-ygpu
+    external: true
 
 volumes:
   postgres_data:
   yshops_storage:
-  seaweed_data:
+  yshops_backups:
+  yshops_arango:
+  yshops_seaweed:
   redpanda_data:

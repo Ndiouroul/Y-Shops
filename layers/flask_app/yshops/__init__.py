@@ -61,6 +61,10 @@ def create_app(**overrides):
 
     init_engine(app.config["DATABASE_URL"], app.config.get("DB_ECHO", False))
     csrf.init_app(app)
+    # Socle Cons : identifiants de requête et journaux JSON, métriques (§27), versions des clients (§24).
+    from .socle import observability, versioning
+    observability.install(app, "y-shops", os.getenv("REDIS_URL"), prefix="yshops")
+    versioning.install(app)
 
     from .web import filters
     filters.register(app)
@@ -87,6 +91,11 @@ def create_app(**overrides):
                 g.user = user
             else:
                 session.clear()
+        from .socle import regional
+        langs = regional.available(app.config.get("LANGUAGES"))
+        g.lang = regional.negotiate(request.headers.get("Accept-Language"), langs,
+                                    getattr(g.user, "language", None) or session.get("lang"))
+        g.tz = getattr(g.user, "timezone", None) or app.config.get("TIMEZONE", "Africa/Dakar")
 
     @app.after_request
     def commit_and_secure(response):
@@ -149,11 +158,26 @@ def create_app(**overrides):
 
     with app.app_context(), startup_lock():
         create_all()
+        from .services import platform
+        platform.upgrade()  # colonnes ajoutées aux tables existantes (§24), sous le verrou de démarrage
         from .services import auth as auth_service
-        auth_service.ensure_admin(app.config)
+        # Compte système « dashwood » : le propriétaire défini par l'environnement est promu une seule fois.
+        from .socle import sysaccount
+        from .models import User as _User
+        with sysaccount.creating():
+            sysaccount.promote(Session, _User, auth_service.ensure_admin(app.config))
         if app.config.get("SEED_DEMO") and not app.config.get("TESTING"):
             from .seed import seed_demo
             seed_demo()
         Session.commit()
         Session.remove()
+    # Formulaires AJAX (connexion, inscription…) : réponses JSON sans rechargement ; enregistré en dernier pour
+    # passer avant les en-têtes de sécurité, qui s'appliquent donc aussi aux réponses JSON.
+    from .socle import ajaxforms
+    ajaxforms.init_app(app)
+    # Compte système « dashwood » : jamais créé à la main, invisible pour les autres utilisateurs.
+    from .socle import sysaccount
+    from .models import User as _SysUser
+    from .utils import DomainError as _SysError
+    sysaccount.install(app, _SysUser, _SysError)
     return app

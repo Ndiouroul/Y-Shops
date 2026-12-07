@@ -1,11 +1,10 @@
-"""Espace utilisateur : tableau de bord, profil, abonnements, paiements, IA, GPU, messagerie."""
-from decimal import Decimal
+"""Espace utilisateur : tableau de bord, profil, abonnements, paiements, IA, messagerie."""
 
 from flask import Blueprint, abort, current_app, flash, g, redirect, render_template, request, url_for
 from sqlalchemy import func, select
 
 from ..db import Session
-from ..models import Order, Product, User, Withdrawal
+from ..models import Order, Product, User
 from ..services import ai, auth as auth_service, messaging, packages, payments, shops
 from ..utils import DomainError, NotFound, utcnow
 from .helpers import base_url, login_required
@@ -27,7 +26,7 @@ def home():
     expiring = [s for s in packages.active_subscriptions(g.user.id) if s.expires_at and (s.expires_at - utcnow()).days < 3]
     return render_template("dashboard/home.html", my_shops=my, cap=cap, stats=stats, expiring=expiring,
                            notifications=messaging.list_notifications(g.user.id, 6),
-                           wallet=payments.wallet_balance(g.user.id), ai_month=ai.statement(g.user.id))
+                           ai_month=ai.statement(g.user.id))
 
 
 # ------------------------------------------------------------------ profil
@@ -35,7 +34,11 @@ def home():
 @login_required
 def profile():
     if request.method == "POST":
-        if request.form.get("form") == "password":
+        if request.form.get("form") == "regional":
+            auth_service.set_regional(g.user, request.form.get("language"), request.form.get("timezone"),
+                                      current_app.config.get("LANGUAGES"))
+            flash("Préférences régionales enregistrées.", "success")
+        elif request.form.get("form") == "password":
             auth_service.change_password(g.user, request.form.get("current"), request.form.get("password"), request.form.get("password2"))
             from flask import session
             session["pwd"] = g.user.password_hash[-16:]
@@ -44,7 +47,11 @@ def profile():
             auth_service.update_profile(g.user, request.form)
             flash("Profil mis à jour.", "success")
         return redirect(url_for("dashboard.profile"))
-    return render_template("dashboard/profile.html", account_types=auth_service.ACCOUNT_TYPES)
+    from ..socle import regional
+    return render_template("dashboard/profile.html", account_types=auth_service.ACCOUNT_TYPES,
+                           languages=[(c, regional.LANGUAGE_NAMES.get(c, c))
+                                      for c in regional.available(current_app.config.get("LANGUAGES"))],
+                           timezones=auth_service.TIMEZONES)
 
 
 # ------------------------------------------------------------------ notifications & messages
@@ -122,7 +129,7 @@ def subscriptions():
         rec = packages.recommend(need_shops or 1, need_products or 0)
     return render_template("dashboard/subscriptions.html", cap=packages.capacity(g.user.id), tiers=packages.catalog(8),
                            subs=packages.subscriptions_for(g.user.id), rec=rec, need_shops=need_shops,
-                           need_products=need_products, wallet=payments.wallet_balance(g.user.id),
+                           need_products=need_products,
                            local_price=packages.LOCAL_PRICE)
 
 
@@ -132,12 +139,8 @@ def subscribe():
     kind = request.form.get("kind")
     sub = packages.create_subscription(g.user, kind, request.form.get("tier", type=int), request.form.get("renew_id") or None)
     description = f"{'Renouvellement' if sub.renews_id else 'Souscription'} — {sub.name} (30 jours)"
-    payment = payments.start_payment(g.user, "subscription", sub.id, sub.price, description,
-                                     use_gpu_credit=request.form.get("use_gpu_credit") == "1")
+    payment = payments.start_payment(g.user, "subscription", sub.id, sub.price, description)
     sub.payment_id = payment.id
-    if payment.status == "completed":
-        flash(f"{sub.name} activé grâce à votre rémunération GPU.", "success")
-        return redirect(url_for("dashboard.subscriptions"))
     Session.commit()
     return redirect(payment.checkout_url)
 
@@ -195,30 +198,8 @@ def ai_page():
         st = ai.statement(g.user.id, period)
         if st["paid"] or st["total"] <= 0:
             raise DomainError("Rien à régler pour cette période.")
-        payment = payments.start_payment(g.user, "ai_statement", period, st["total"], f"Relevé services IA {period}",
-                                         use_gpu_credit=True)
-        if payment.status == "completed":
-            flash("Relevé réglé avec votre rémunération GPU.", "success")
-            return redirect(url_for("dashboard.ai_page", periode=period))
+        payment = payments.start_payment(g.user, "ai_statement", period, st["total"], f"Relevé services IA {period}")
         Session.commit()
         return redirect(payment.checkout_url)
     return render_template("dashboard/ai.html", st=ai.statement(g.user.id, period), periods=ai.periods(g.user.id),
                            history=ai.usage_history(g.user.id, 50), price_word=ai.PRICE_PER_WORD, price_val=ai.PRICE_VALIDATION)
-
-
-# ------------------------------------------------------------------ GPU
-@bp.route("/gpu", methods=["GET", "POST"])
-@login_required
-def gpu():
-    if request.method == "POST":
-        if request.form.get("confirm_phone") != "1":
-            raise DomainError("Confirmez votre numéro de téléphone.")
-        wd = payments.request_withdrawal(g.user, request.form.get("amount"), request.form.get("phone"), request.form.get("method"))
-        flash(f"Demande de retrait de {wd.amount} FCFA enregistrée.", "success")
-        return redirect(url_for("dashboard.gpu"))
-    withdrawals = Session.scalars(select(Withdrawal).where(Withdrawal.user_id == g.user.id).order_by(Withdrawal.created_at.desc())).all()
-    history = payments.wallet_history(g.user.id)
-    earned = sum((Decimal(e.amount) for e in history if e.kind == "contribution"), Decimal("0"))
-    return render_template("dashboard/gpu.html", balance=payments.wallet_balance(g.user.id), history=history, earned=earned,
-                           withdrawals=withdrawals, methods=payments.WITHDRAWAL_METHODS, statuses=payments.WITHDRAWAL_STATUSES,
-                           minimum=payments.MIN_WITHDRAWAL)

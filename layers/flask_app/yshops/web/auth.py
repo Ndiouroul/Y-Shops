@@ -60,13 +60,37 @@ def signup_confirm(token):
     try:
         req = auth_service.get_signup(token)
     except DomainError as exc:
-        return render_template("auth/link_invalid.html", message=str(exc)), 400
+        return render_template("auth/link_invalid.html", message=str(exc), resend_token=token), 400
     if request.method == "POST":
         user = auth_service.complete_signup(token, request.form)
         _login_session(user)
         flash("Votre compte est activé. Bienvenue sur Y-Shops !", "success")
         return redirect(url_for("dashboard.home"))
     return render_template("auth/complete.html", req=req, account_types=auth_service.ACCOUNT_TYPES)
+
+
+RESEND_MESSAGE = ("Si une inscription attend sa confirmation pour cette adresse, un nouveau lien vient d'y être "
+                  "envoyé. Pensez à vérifier les courriers indésirables.")
+
+
+@bp.route("/inscription/confirmation/<token>/nouveau-lien", methods=["POST"])
+def signup_resend_token(token):
+    """Lien expiré : un nouveau lien est envoyé à l'adresse de la demande d'inscription."""
+    auth_limiter.check(f"resend:{client_ip()}")
+    auth_service.resend_signup_from_token(token, base_url())
+    flash(RESEND_MESSAGE, "info")
+    return redirect(url_for("auth.login"))
+
+
+@bp.route("/inscription/renvoyer", methods=["GET", "POST"])
+def signup_resend():
+    """« Je n'ai pas reçu mon lien de confirmation » : nouvel envoi à partir de l'adresse email."""
+    if request.method == "POST":
+        auth_limiter.check(f"resend:{client_ip()}")
+        auth_service.resend_signup_by_email(request.form.get("email"), base_url())
+        flash(RESEND_MESSAGE, "info")
+        return redirect(url_for("auth.login"))
+    return render_template("auth/activation_resend.html")
 
 
 @bp.route("/mot-de-passe/oublie", methods=["GET", "POST"])

@@ -26,5 +26,14 @@
     <p class="small muted" style="margin:0">Le changement déconnecte vos autres appareils.</p>
     <button class="btn" type="submit">Modifier le mot de passe</button>
   </form>
+  <form class="card card-body form" method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="form" value="regional">
+    <h3>Langue et fuseau horaire</h3>
+    <div class="field"><label>Langue</label><select name="language">{% for code, label in languages %}<option value="{{ code }}" {{ 'selected' if current_user.language == code }}>{{ label }}</option>{% endfor %}</select></div>
+    <div class="field"><label>Fuseau horaire</label><select name="timezone">{% for tz in timezones %}<option value="{{ tz }}" {{ 'selected' if current_user.timezone == tz }}>{{ tz }}</option>{% endfor %}</select></div>
+    <p class="small muted" style="margin:0">Les dates sont affichées dans ce fuseau ; elles restent enregistrées en temps universel (UTC).</p>
+    <button class="btn" type="submit">Enregistrer</button>
+  </form>
 </div>
 {% endblock %}

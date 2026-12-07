@@ -1,5 +1,5 @@
 """Pages publiques : accueil, recherche, tarifs, pages boutiques personnalisées, commandes."""
-from flask import Blueprint, abort, g, redirect, render_template, request, send_file, url_for
+from flask import Blueprint, abort, current_app, g, redirect, render_template, request, send_file, url_for
 from sqlalchemy import select
 
 from ..db import Session
@@ -116,6 +116,35 @@ def order(slug):
     shop, _ = _load_public_shop(slug)
     placed = orders.place(shop, request.form, g.user)
     return render_template("public/order_done.html", shop=shop, order=placed)
+
+
+@bp.route("/media/t/<path:key>")
+def media_signed(key):
+    """Accès temporaire à UN fichier pour le serveur GPU (readme_cons §11.5) : lien signé, expirant, sans session."""
+    from ..socle import medialink
+    if ".." in key or not medialink.check(current_app.config["SECRET_KEY"], key, request.args.get("exp"),
+                                          request.args.get("sig")):
+        abort(404)
+    stream, mimetype = storage.open_stream(key)
+    if stream is None:
+        abort(404)
+    response = send_file(stream, mimetype=mimetype)
+    response.headers["Cache-Control"] = "private, no-store"
+    response.headers["Content-Security-Policy"] = "default-src 'none'"
+    return response
+
+
+@bp.route("/metrics")
+def metrics():
+    """Métriques Prometheus (readme_cons §27) : jeton de service obligatoire (YSHOPS_SERVICE_TOKEN)."""
+    import hmac
+    from flask import Response
+    from ..services import platform
+    expected = current_app.config.get("SERVICE_TOKEN") or ""
+    given = (request.headers.get("Authorization") or "").removeprefix("Bearer ").strip()
+    if not expected or not hmac.compare_digest(given, expected):
+        abort(404)
+    return Response(platform.metrics(), mimetype="text/plain; version=0.0.4")
 
 
 @bp.route("/media/<path:key>")

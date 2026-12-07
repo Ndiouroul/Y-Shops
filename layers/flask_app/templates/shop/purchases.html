@@ -2,72 +2,31 @@
 {% from "partials/macros.html" import empty %}
 {% block title %}Achats — {{ shop.name }}{% endblock %}
 {% block main %}
-<div class="main-head"><div><h1>Achats & fournisseurs</h1><p>Chaque achat met à jour le stock et le coût d'achat ; les factures (image ou PDF) restent rattachées à l'achat, au fournisseur et aux produits.</p></div></div>
-<div class="grid g3" style="align-items:start">
-  <form class="card card-body form" method="post" enctype="multipart/form-data" style="grid-column:span 2">
-    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <h3>Enregistrer un achat</h3>
-    <div class="grid g2">
-      <div class="field"><label>Fournisseur</label><select name="supplier_id"><option value="">— Non renseigné —</option>{% for s in suppliers %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}</select></div>
-      <div class="field"><label>Note</label><input name="note" placeholder="N° de facture, bon de livraison…"></div>
-    </div>
-    <div id="purchase-lines" class="stack">
-      <div class="grid g4 purchase-line">
-        <div class="field"><label>Produit</label><select name="product_id"><option value="">— Autre (libellé) —</option>{% for p in products %}<option value="{{ p.id }}">{{ p.name }}</option>{% endfor %}</select></div>
-        <div class="field"><label>Libellé</label><input name="label" placeholder="si hors catalogue"></div>
-        <div class="field"><label>Quantité</label><input type="number" name="quantity" min="1" value="1"></div>
-        <div class="field"><label>Coût unitaire</label><input type="number" name="unit_cost" min="1" required></div>
-      </div>
-    </div>
-    <template id="purchase-line-tpl">
-      <div class="grid g4 purchase-line">
-        <div class="field"><select name="product_id"><option value="">— Autre (libellé) —</option>{% for p in products %}<option value="{{ p.id }}">{{ p.name }}</option>{% endfor %}</select></div>
-        <div class="field"><input name="label" placeholder="si hors catalogue"></div>
-        <div class="field"><input type="number" name="quantity" min="1" value="1"></div>
-        <div class="field"><input type="number" name="unit_cost" min="1"></div>
-      </div>
-    </template>
-    <button class="btn btn-ghost btn-sm" type="button" id="add-purchase-line" data-keep style="justify-self:start"><i class="fa-solid fa-plus"></i> Ajouter une ligne</button>
-    <div class="grid g3">
-      <div class="field"><label>Montant payé</label><input type="number" min="0" name="amount_paid" placeholder="vide = totalité"><span class="help">Le reste devient une dette fournisseur.</span></div>
-      <div class="field"><label>Mode</label><select name="method">{% for k, label in methods.items() %}<option value="{{ k }}">{{ label }}</option>{% endfor %}</select></div>
-      <div class="field"><label>Factures / justificatifs</label><input type="file" name="invoices" multiple accept="image/*,application/pdf"></div>
-    </div>
-    <button class="btn" type="submit">Enregistrer l'achat</button>
-  </form>
-  <div class="stack">
-    <form class="card card-body form" method="post">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="form" value="supplier">
-      <h3>Nouveau fournisseur</h3>
-      <div class="field"><label>Nom</label><input name="name" required></div>
-      <div class="grid g2"><div class="field"><label>Téléphone</label><input name="phone"></div><div class="field"><label>Email</label><input type="email" name="email"></div></div>
-      <div class="field"><label>Notes</label><textarea name="notes" style="min-height:60px"></textarea></div>
-      <button class="btn btn-outline" type="submit">Ajouter</button>
-    </form>
-    <div class="card card-body">
-      <h3>Rechercher une facture</h3>
-      <form class="form">
-        <select name="fournisseur"><option value="">Tous les fournisseurs</option>{% for s in suppliers %}<option value="{{ s.id }}" {{ 'selected' if supplier_filter == s.id }}>{{ s.name }}</option>{% endfor %}</select>
-        <select name="produit"><option value="">Tous les produits</option>{% for p in products %}<option value="{{ p.id }}" {{ 'selected' if product_filter == p.id }}>{{ p.name }}</option>{% endfor %}</select>
-        <button class="btn btn-outline btn-sm" type="submit">Filtrer</button>
-      </form>
-    </div>
-  </div>
+{% from "socle/drawer.html" import drawer, drawer_button %}
+<div class="main-head"><div><h1>Achats & fournisseurs</h1><p>Chaque facture d'achat enregistrée charge le stock et met à jour la comptabilité. Un même produit acheté à un autre prix forme un nouveau lot : le plus ancien est vendu en premier.</p></div>
+  <div class="drawer-actions">{{ drawer_button('d-fournisseur', 'Nouveau fournisseur', 'fa-truck', 'btn btn-outline') }}
+    <form method="post" class="inline-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="form" value="new"><button class="btn" type="submit"><i class="fa-solid fa-file-invoice"></i> Nouvelle facture</button></form></div>
 </div>
+<form class="row" method="get" style="gap:.5rem;margin-bottom:1rem;flex-wrap:wrap">
+  <select name="fournisseur" aria-label="Fournisseur"><option value="">Tous les fournisseurs</option>{% for s in suppliers %}<option value="{{ s.id }}" {{ 'selected' if supplier_filter == s.id }}>{{ s.name }}</option>{% endfor %}</select>
+  <select name="produit" aria-label="Produit"><option value="">Tous les produits</option>{% for p in products %}<option value="{{ p.id }}" {{ 'selected' if product_filter == p.id }}>{{ p.name }}</option>{% endfor %}</select>
+  <button class="btn btn-outline btn-sm" type="submit">Filtrer</button>
+</form>
 <div class="card" style="margin-top:1.2rem">
-  <div class="card-head"><h3>Historique des achats</h3></div>
+  <div class="card-head"><h3>Factures d'achat</h3></div>
   {% if items %}
   <div class="table-wrap"><table class="table">
-    <thead><tr><th>Date</th><th>Fournisseur</th><th>Lignes</th><th>Total</th><th>Payé</th><th>Factures</th><th></th></tr></thead>
+    <thead><tr><th>Facture</th><th>Date</th><th>Fournisseur</th><th>Lignes</th><th>Total</th><th>Payé</th><th>Factures</th><th></th></tr></thead>
     <tbody>{% for p in items %}
       <tr>
+        <td><a href="{{ url_for('shop_admin.purchase_detail', shop_id=shop.id, purchase_id=p.id) }}">{{ p.number or 'Achat' }}</a>{% if p.status == 'draft' %} <span class="badge">brouillon</span>{% elif p.status == 'cancelled' %} <span class="badge red">annulée</span>{% endif %}</td>
         <td class="small nowrap">{{ p.created_at | dt }}</td>
         <td>{{ p.supplier.name if p.supplier else '—' }}{% if p.note %}<div class="small muted">{{ p.note }}</div>{% endif %}</td>
         <td class="small">{% for i in p.items %}<div>{{ i.quantity }} × {{ i.label }} @ {{ i.unit_cost | fcfa }}</div>{% endfor %}</td>
         <td class="nowrap"><strong>{{ p.total | fcfa }}</strong></td>
-        <td class="nowrap">{{ p.amount_paid | fcfa }}{% if p.amount_paid < p.total %}<div class="badge red">dette {{ (p.total - p.amount_paid) | fcfa }}</div>{% endif %}</td>
+        <td class="nowrap">{{ p.amount_paid | fcfa }}{% if p.status == 'validated' and p.amount_paid < p.total %}<div class="badge red">dette {{ (p.total - p.amount_paid) | fcfa }}</div>{% endif %}</td>
         <td>{% for f in p.invoice_files %}<a class="btn btn-sm btn-ghost" href="{{ url_for('shop_admin.invoice_file', shop_id=shop.id, purchase_id=p.id, index=loop.index0) }}" target="_blank"><i class="fa-solid fa-file-invoice"></i></a>{% else %}<span class="muted small">—</span>{% endfor %}</td>
-        <td class="right">{% if p.amount_paid < p.total %}
+        <td class="right">{% if p.status == 'validated' and p.amount_paid < p.total %}
           <details class="inline"><summary class="btn btn-sm btn-outline">Régler</summary>
             <form method="post" class="row" style="gap:.4rem"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="form" value="pay"><input type="hidden" name="purchase_id" value="{{ p.id }}">
               <input type="number" name="amount" value="{{ (p.total - p.amount_paid) | int }}" style="width:110px"><select name="method" style="width:auto">{% for k, label in methods.items() %}<option value="{{ k }}">{{ label }}</option>{% endfor %}</select><button class="btn btn-sm" type="submit">OK</button></form></details>{% endif %}</td>
@@ -76,4 +35,11 @@
   </table></div>
   {% else %}{{ empty('fa-truck-ramp-box', 'Aucun achat enregistré.') }}{% endif %}
 </div>
+{% call drawer('d-fournisseur', 'Nouveau fournisseur', 'fa-truck') %}
+  <form class="form" method="post" data-ajax><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="form" value="supplier">
+    <div class="field"><label for="s-name">Nom</label><input id="s-name" name="name" required></div>
+    <div class="grid g2"><div class="field"><label for="s-phone">Téléphone</label><input id="s-phone" name="phone"></div><div class="field"><label for="s-email">Email</label><input id="s-email" type="email" name="email"></div></div>
+    <div class="field"><label for="s-notes">Notes</label><textarea id="s-notes" name="notes" style="min-height:60px"></textarea></div>
+    <button class="btn" type="submit">Ajouter le fournisseur</button></form>
+{% endcall %}
 {% endblock %}

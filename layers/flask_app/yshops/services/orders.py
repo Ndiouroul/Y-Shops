@@ -45,14 +45,15 @@ def place(shop, form, customer=None):
     mode = form.get("delivery_mode") or "pickup"
     if mode not in ("pickup", "delivery"):
         raise DomainError("Mode de retrait invalide.")
-    address = (form.get("address") or "").strip()
-    if mode == "delivery" and len(address) < 5:
-        raise DomainError("Indiquez l'adresse de livraison.")
+    address, commune_code = "", ""
+    if mode == "delivery":  # livraison obligatoirement organisée par Y-Transit
+        from . import transit
+        address, commune_code = transit.check_destination(shop, form)
     unit = Decimal(product.price)
     order = Order(number=f"C{utcnow():%y%m%d}-{token(3).upper()[:5]}", shop_id=shop.id, product_id=product.id,
                   quantity=qty, unit_price=unit, total=unit * qty, customer_user_id=customer.id if customer else None,
                   customer_name=name[:120], customer_phone=phone, customer_email=clean_email(email) if email else "",
-                  delivery_mode=mode, address=address[:255], message=(form.get("message") or "").strip()[:2000],
+                  delivery_mode=mode, address=address[:255], commune_code=commune_code, message=(form.get("message") or "").strip()[:2000],
                   policies_accepted=True)
     Session.add(order)
     Session.flush()
@@ -84,6 +85,12 @@ def update_status(shop, user, role, order, action, payment_method="cash"):
                                          payment_method, customer_name=order.customer_name, customer_phone=order.customer_phone,
                                          idempotency_key=f"order:{order.id}", order_id=order.id)
         order.sale_id = sale.id
+    if order.delivery_mode == "delivery":
+        from . import transit
+        if action == "confirm":
+            transit.request_for(order)  # Y-Transit organise la livraison (une seule mission par commande)
+        elif action in ("reject", "cancel"):
+            transit.cancel_for(order, f"Commande {STATUSES[target].lower()} par la boutique")
     order.status = target
     if order.customer_user_id:
         notify(order.customer_user_id, "order", f"Commande {order.number} : {STATUSES[target].lower()}", shop.name)

@@ -11,12 +11,12 @@ from werkzeug.security import generate_password_hash
 
 from .db import Session
 from .models import User
-from .services import accounting, packages, payments, products, shops, storage
+from .services import accounting, packages, products, shops, storage
 from .utils import utcnow
 
 DEMO_SHOPS = [
     {
-        "form": {"name": "Maison Teranga", "kind": "boutique", "city": "Dakar", "address": "Marché Sandaga, Plateau",
+        "form": {"name": "Maison Teranga", "kind": "boutique", "region": "Dakar", "department": "Dakar", "commune_code": "DAK-DAKARPLATEAU", "address": "Marché Sandaga, Plateau",
                  "phone": "+221770000001", "whatsapp": "+221770000001", "tagline": "Tissus, wax et créations artisanales",
                  "description": "Boutique familiale de tissus wax, bazin et accessoires faits main. Conseils de couture et livraison dans Dakar."},
         "theme": {"primary": "#b45309", "accent": "#15803d", "surface": "tinted", "radius": "round"},
@@ -27,7 +27,7 @@ DEMO_SHOPS = [
         ],
     },
     {
-        "form": {"name": "Tech Dakar", "kind": "revendeur", "city": "Dakar", "address": "Avenue Lamine Guèye",
+        "form": {"name": "Tech Dakar", "kind": "revendeur", "region": "Dakar", "department": "Dakar", "commune_code": "DAK-DAKARPLATEAU", "address": "Avenue Lamine Guèye, Plateau",
                  "phone": "+221770000002", "tagline": "Smartphones, accessoires et réparations",
                  "description": "Revendeur agréé de smartphones et accessoires. Garantie six mois et service après-vente en boutique."},
         "theme": {"primary": "#1d4ed8", "accent": "#38bdf8", "surface": "dark", "radius": "soft"},
@@ -80,5 +80,4 @@ def seed_demo():
         accounting.record_sale(shop, user, "owner", [{"product_id": first.id, "quantity": 2}], "cash", customer_name="Client comptoir")
         accounting.record_sale(shop, user, "owner", [{"product_id": first.id, "quantity": 1}], "credit", customer_name="Moussa Ndiaye")
         accounting.record_expense(shop, user, "Électricité", 4500, "cash", "énergie")
-    payments.credit_contribution(user.id, 6000, "demo-initial", source="démo")
     Session.flush()

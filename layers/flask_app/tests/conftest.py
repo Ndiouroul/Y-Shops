@@ -53,7 +53,9 @@ def make_shop(app):
 
     def _make(user, name="Boutique Test"):
         shop = shops.create_shop(user, {"name": name, "kind": "boutique",
-                                        "description": "Une boutique de test bien décrite."}, {}, "http://test")
+                                        "description": "Une boutique de test bien décrite.",
+                                        "region": "Dakar", "department": "Dakar", "commune_code": "DAK-MEDINA",
+                                        "address": "Rue 6 x 11, Médina"}, {}, "http://test")
         Session.commit()
         return shop
     return _make

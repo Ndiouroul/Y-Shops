@@ -10,3 +10,6 @@ tzdata>=2024.1
 # Optionnels : stockage SeaweedFS (STORAGE_BACKEND=s3) et publication Redpanda (KAFKA_BROKERS)
 boto3>=1.34,<2
 confluent-kafka>=2.4,<3
+# Pile de données Cons : relations ArangoDB
+python-arango>=8,<9
+cryptography>=42,<46

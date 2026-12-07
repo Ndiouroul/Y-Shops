@@ -17,7 +17,7 @@ from sqlalchemy import func, select
 
 from ..db import Session
 from ..models import (Anomaly, DailyClosure, JournalLine, LedgerEvent, Product, Purchase, Sale, Shop,
-                      ShopMember, StockMovement, Supplier)
+                      ShopMember, StockLot, StockMovement, Supplier)
 from ..utils import DomainError, NotFound, Forbidden, canonical_json, money, positive_int, sha256, utcnow
 from . import packages, storage
 from .common import audit, emit
@@ -156,7 +156,52 @@ def _move_stock(shop, actor_id, product, delta, reason, ref_id=None):
     mv = StockMovement(shop_id=shop.id, product_id=product.id, quantity=delta, reason=reason, ref_id=ref_id,
                        actor_id=actor_id, balance_after=new_qty)
     Session.add(mv)
+    if delta < 0:
+        _consume_lots(product, -delta)
     return mv
+
+
+# ------------------------------------------------------------------ lots (FIFO)
+def _lots(product):
+    return Session.scalars(select(StockLot).where(StockLot.product_id == product.id, StockLot.remaining > 0)
+                           .order_by(StockLot.received_at, StockLot.id)).all()
+
+
+def lots_preview(product, qty):
+    """[(lot, quantité)] que consommerait une sortie de `qty`, le plus ancien d'abord ; le reste est hors lot."""
+    out, left = [], qty
+    for lot in _lots(product):
+        if left <= 0:
+            break
+        take = min(lot.remaining, left)
+        out.append((lot, take))
+        left -= take
+    return out
+
+
+def _consume_lots(product, qty):
+    for lot, take in lots_preview(product, qty):
+        lot.remaining -= take
+    sync_current_price(product)
+
+
+def sync_current_price(product):
+    """Prix de vente et coût courants = ceux du plus ancien lot encore en stock ; au suivant quand il s'épuise."""
+    Session.flush()
+    lots = _lots(product)
+    if lots:
+        product.price, product.cost_price = lots[0].sale_price, lots[0].unit_cost
+
+
+def priced_lines(product, qty):
+    """Montant et coût d'une vente de `qty` : lot par lot (le plus ancien d'abord), le reste au prix courant."""
+    allocations = lots_preview(product, qty)
+    lotted = sum(q for _, q in allocations)
+    amount = sum((Decimal(l.sale_price) * q for l, q in allocations), Decimal("0"))
+    cost = sum((Decimal(l.unit_cost) * q for l, q in allocations), Decimal("0"))
+    amount += Decimal(product.price or 0) * (qty - lotted)
+    cost += Decimal(product.cost_price or 0) * (qty - lotted)
+    return amount.quantize(Decimal("0.01")), cost.quantize(Decimal("0.01"))
 
 
 def adjust_stock(shop, user, product, delta, reason):
@@ -190,12 +235,13 @@ def record_sale(shop, user, role, form_items, payment_method, amount_paid=None, 
         if not product or product.shop_id != shop.id:
             raise DomainError("Article invalide.")
         qty = positive_int(item.get("quantity"), "Quantité", 1)
-        unit = product.price
+        line_total, cost_total = priced_lines(product, qty)  # stock le plus ancien vendu d'abord, à son prix
+        unit = (line_total / qty).quantize(Decimal("0.01"))
         if item.get("unit_price") not in (None, "") and role in ("owner", "manager", "admin"):
             unit = money(item["unit_price"])
-        line_total = (Decimal(unit) * qty).quantize(Decimal("0.01"))
+            line_total = (Decimal(unit) * qty).quantize(Decimal("0.01"))
         items.append({"product_id": product.id, "name": product.name, "quantity": qty, "unit_price": str(unit),
-                      "total": str(line_total), "unit_cost": str(product.cost_price or 0)})
+                      "total": str(line_total), "unit_cost": str((cost_total / qty).quantize(Decimal("0.01")))})
         products[product.id] = (product, qty)
         subtotal += line_total
     discount = money(discount or 0)
@@ -350,6 +396,8 @@ def record_purchase(shop, user, supplier_id, form_items, amount_paid, method, no
 
 def pay_supplier(shop, user, purchase, amount, method):
     require_local(shop)
+    if purchase.status != "validated":
+        raise DomainError("Enregistrez d'abord la facture.")
     amount = money(amount)
     remaining = Decimal(purchase.total) - Decimal(purchase.amount_paid)
     if amount <= 0 or amount > remaining:
@@ -413,6 +461,152 @@ def add_supplier(shop, form):
                    email=(form.get("email") or "").strip()[:190], notes=(form.get("notes") or "").strip())
     Session.add(sup)
     return sup
+
+
+# ------------------------------------------------------------------ factures d'achat structurées
+PURCHASE_UNITS = ("Carton", "Paquet", "Sac", "Caisse", "Lot", "Vrac", "Bidon", "Palette", "Pièce")
+
+
+def _draft(shop, purchase):
+    if purchase.shop_id != shop.id:
+        raise NotFound("Facture introuvable.")
+    if purchase.status != "draft":
+        raise DomainError("Facture enregistrée : elle ne se modifie plus.")
+    require_local(shop)
+    return purchase
+
+
+def new_invoice(shop, user):
+    """« Nouvelle facture » : une facture vide s'ouvre ; un brouillon vide déjà ouvert est repris."""
+    require_local(shop)
+    prev = Session.scalar(select(Purchase).where(Purchase.shop_id == shop.id, Purchase.status == "draft",
+                                                 Purchase.recorded_by == user.id, Purchase.supplier_id.is_(None))
+                          .order_by(Purchase.created_at.desc()))
+    if prev and not prev.items and not prev.invoice_files:
+        return prev
+    count = Session.scalar(select(func.count()).select_from(Purchase).where(Purchase.shop_id == shop.id)) or 0
+    purchase = Purchase(shop_id=shop.id, items=[], total=0, amount_paid=0, payment_method="", status="draft",
+                        number=f"ACH-{count + 1:05d}", recorded_by=user.id)
+    Session.add(purchase)
+    Session.flush()
+    return purchase
+
+
+def invoice_supplier(shop, purchase, form):
+    _draft(shop, purchase)
+    if (form.get("name") or "").strip():
+        sup = add_supplier(shop, form)
+        Session.flush()
+    else:
+        sup = Session.get(Supplier, form.get("supplier_id") or "")
+        if not sup or sup.shop_id != shop.id:
+            raise NotFound("Fournisseur introuvable.")
+    purchase.supplier_id = sup.id
+    return sup
+
+
+def invoice_details(shop, purchase, form):
+    _draft(shop, purchase)
+    purchase.supplier_reference = (form.get("supplier_reference") or "").strip()[:60]
+    purchase.note = (form.get("note") or "").strip()[:255]
+
+
+def invoice_add_line(shop, purchase, form):
+    """Unité d'achat × quantité par unité = quantité en stock (unité de vente) ; prix de vente propre au lot."""
+    _draft(shop, purchase)
+    product = Session.get(Product, form.get("product_id") or "")
+    if not product or product.shop_id != shop.id:
+        raise DomainError("Produit invalide.")
+    if not product.track_stock:
+        raise DomainError("Le suivi de stock est désactivé pour ce produit : activez-le sur sa fiche.")
+    packs = positive_int(form.get("pack_count"), "Nombre acheté", 1)
+    per = positive_int(form.get("qty_per_unit") or 1, "Quantité par unité d'achat", 1)
+    price = money(form.get("price_per_unit"))
+    if price <= 0:
+        raise DomainError("Prix d'achat invalide.")
+    sale_price = money(form.get("sale_price"))
+    if sale_price <= 0:
+        raise DomainError("Indiquez le prix de vente.")
+    unit_label = (form.get("purchase_unit") or "").strip()[:30] or "Unité"
+    sale_unit = (form.get("sale_unit") or product.sale_unit or "unité").strip()[:16]
+    qty = packs * per
+    total = (price * packs).quantize(Decimal("0.01"))
+    line = {"product_id": product.id, "label": product.name[:120], "purchase_unit": unit_label, "pack_count": packs,
+            "qty_per_unit": per, "quantity": qty, "price_per_unit": str(price), "total": str(total),
+            "unit_cost": str((total / qty).quantize(Decimal("0.01"))), "sale_price": str(sale_price),
+            "sale_unit": sale_unit, "note": (form.get("note") or "").strip()[:120]}
+    purchase.items = list(purchase.items or []) + [line]
+    purchase.total = sum((Decimal(i["total"]) for i in purchase.items), Decimal("0"))
+    return line
+
+
+def invoice_remove_line(shop, purchase, index):
+    _draft(shop, purchase)
+    items = list(purchase.items or [])
+    index = int(index)
+    if not 0 <= index < len(items):
+        raise NotFound("Ligne introuvable.")
+    items.pop(index)
+    purchase.items = items
+    purchase.total = sum((Decimal(i["total"]) for i in items), Decimal("0"))
+
+
+def invoice_attach(shop, purchase, file):
+    if purchase.shop_id != shop.id or purchase.status == "cancelled":
+        raise NotFound("Facture introuvable.")
+    key = storage.save_upload(file, f"invoices/{shop.id}/{purchase.id}", allowed=storage.DOC_EXT, max_mb=12) \
+        if file and getattr(file, "filename", "") else None
+    if not key:
+        raise DomainError("Choisissez une photo ou un PDF de la facture.")
+    purchase.invoice_files = list(purchase.invoice_files or []) + [key]
+
+
+def invoice_validate(shop, user, purchase, amount_paid, method):
+    """Enregistrement : écriture comptable (achats / trésorerie / fournisseurs), un lot par ligne, stock chargé."""
+    _draft(shop, purchase)
+    if not purchase.supplier_id:
+        raise DomainError("Ajoutez le fournisseur de la facture.")
+    if not purchase.items:
+        raise DomainError("Ajoutez au moins un produit.")
+    total = Decimal(purchase.total)
+    paid = money(amount_paid) if amount_paid not in (None, "") else total
+    if paid < 0 or paid > total:
+        raise DomainError("Montant payé invalide.")
+    if paid > 0 and method not in METHODS:
+        raise DomainError("Mode de paiement invalide.")
+    lines = [("achats", total, 0)]
+    if paid > 0:
+        lines.append((_treasury(method), 0, paid))
+    if total - paid > 0:
+        lines.append(("fournisseurs", 0, total - paid))
+    supplier = Session.get(Supplier, purchase.supplier_id)
+    ev, _ = append_event(shop, user.id, "purchase", f"Achat {purchase.number} — {supplier.name}"[:160],
+                         lines, {"items": purchase.items, "supplier_id": purchase.supplier_id,
+                                 "purchase_id": purchase.id})
+    purchase.event_id, purchase.amount_paid, purchase.payment_method = ev.id, paid, method if paid > 0 else ""
+    purchase.status = "validated"
+    for line in purchase.items:
+        product = Session.get(Product, line["product_id"])
+        if product is None:
+            continue
+        if line.get("sale_unit"):
+            product.sale_unit = line["sale_unit"]
+        Session.add(StockLot(shop_id=shop.id, product_id=product.id, purchase_id=purchase.id,
+                             quantity=line["quantity"], remaining=line["quantity"],
+                             unit_cost=Decimal(line["unit_cost"]), sale_price=Decimal(line["sale_price"])))
+        _move_stock(shop, user.id, product, int(line["quantity"]), "purchase", purchase.id)
+        if not any(l for l in _lots(product) if l.purchase_id != purchase.id):
+            # Pas de stock plus ancien en lot : le prix de ce lot s'applique tout de suite.
+            product.price, product.cost_price = Decimal(line["sale_price"]), Decimal(line["unit_cost"])
+        Session.flush()
+        sync_current_price(product)
+    emit("purchase.recorded", shop_id=shop.id, purchase_id=purchase.id, total=str(total))
+    return purchase
+
+
+def invoice_cancel(shop, purchase):
+    _draft(shop, purchase)
+    purchase.status = "cancelled"
 
 
 # ------------------------------------------------------------------ clôtures & anomalies

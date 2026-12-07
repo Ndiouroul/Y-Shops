@@ -21,19 +21,3 @@ def register_cli(app):
         seed_demo()
         Session.commit()
         click.echo("Données de démonstration prêtes.")
-
-    @group.command("credit-gpu")
-    @click.argument("email")
-    @click.argument("amount")
-    @click.argument("reference")
-    def credit_cmd(email, amount, reference):
-        """Crédite une contribution GPU reconnue."""
-        from sqlalchemy import select
-        from .models import User
-        from .services.payments import credit_contribution
-        user = Session.scalar(select(User).where(User.email == email.lower()))
-        if not user:
-            raise click.ClickException("Utilisateur introuvable.")
-        credit_contribution(user.id, amount, reference, source="cli")
-        Session.commit()
-        click.echo("Crédit enregistré.")

@@ -40,7 +40,7 @@ def test_dashboard_and_shop_pages(app):
     for url in ["/dashboard/", "/dashboard/profil", "/dashboard/notifications", "/dashboard/messages",
                 "/dashboard/messages/nouveau", "/dashboard/boutiques", "/dashboard/boutiques/nouvelle",
                 "/dashboard/abonnements", "/dashboard/abonnements?boutiques=3&produits=40", "/dashboard/paiements",
-                "/dashboard/ia", "/dashboard/gpu"]:
+                "/dashboard/ia"]:
         _get_ok(client, url)
     demo = Session.query(User).filter_by(pseudo="demo").one()
     for shop in Session.query(Shop).filter_by(owner_id=demo.id):
@@ -58,7 +58,7 @@ def test_admin_pages(app, make_user):
     admin = make_user("chef", is_admin=True)
     client = app.test_client()
     client.post("/connexion", data={"identifier": admin.pseudo, "password": "Secret123"})
-    for url in ["/admin/", "/admin/utilisateurs", "/admin/moderation", "/admin/retraits", "/admin/paiements"]:
+    for url in ["/admin/", "/admin/utilisateurs", "/admin/moderation", "/admin/paiements"]:
         _get_ok(client, url)
 
 

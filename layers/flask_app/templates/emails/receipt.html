@@ -6,8 +6,7 @@
   <tr><td style="padding:8px 0;color:#5b6780">Client</td><td style="text-align:right">{{ user.display_name }} ({{ user.email }})</td></tr>
   <tr><td style="padding:8px 0;color:#5b6780">Objet</td><td style="text-align:right">{{ label }}</td></tr>
   <tr><td style="padding:8px 0;color:#5b6780">Date</td><td style="text-align:right">{{ date.strftime('%d/%m/%Y %H:%M') }} UTC</td></tr>
-  {% if credit %}<tr><td style="padding:8px 0;color:#5b6780">Rémunération GPU déduite</td><td style="text-align:right">− {{ credit }} FCFA</td></tr>
-  <tr><td style="padding:8px 0;color:#5b6780">Payé via le prestataire</td><td style="text-align:right">{{ due }} FCFA</td></tr>{% endif %}
+  <tr><td style="padding:8px 0;color:#5b6780">Payé via le prestataire</td><td style="text-align:right">{{ due }} FCFA</td></tr>
   <tr><td style="padding:12px 0;border-top:1px solid #eef2f8;font-weight:700">Montant</td><td style="text-align:right;border-top:1px solid #eef2f8;font-weight:700;font-size:18px">{{ amount }} FCFA</td></tr>
 </table>
 {% endblock %}

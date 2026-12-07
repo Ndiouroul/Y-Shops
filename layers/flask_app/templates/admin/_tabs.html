@@ -1,5 +1,5 @@
 <div class="tabs">
-  {% for ep_name, label in [('admin.home', 'Vue générale'), ('admin.users', 'Utilisateurs'), ('admin.moderation', 'Modération'), ('admin.withdrawals', 'Retraits GPU'), ('admin.all_payments', 'Paiements')] %}
+  {% for ep_name, label in [('admin.home', 'Vue générale'), ('admin.users', 'Utilisateurs'), ('admin.moderation', 'Modération'), ('admin.all_payments', 'Paiements')] + ([('admin.backups', 'Sauvegardes')] if current_user and current_user.is_system else []) %}
     <a href="{{ url_for(ep_name) }}" class="{{ 'active' if request.endpoint == ep_name }}">{{ label }}</a>
   {% endfor %}
 </div>

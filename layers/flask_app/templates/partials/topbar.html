@@ -15,7 +15,7 @@
       <i class="fa-solid fa-magnifying-glass"></i>
       <input type="search" name="q" placeholder="Produit, boutique, ville…" value="{{ request.args.get('q', '') if request.endpoint == 'public.search' else '' }}" aria-label="Rechercher">
     </form>
-    <div class="row" style="gap:.3rem">
+    <div class="row top-actions" style="gap:.3rem">
       {% if current_user %}
         <a class="icon-btn" href="{{ url_for('dashboard.notifications') }}" title="Notifications">
           <i class="fa-regular fa-bell"></i>{% if unread_notifications %}<span class="dot">{{ unread_notifications if unread_notifications < 100 else '99+' }}</span>{% endif %}
@@ -27,7 +27,38 @@
         <a class="btn btn-ghost btn-sm" href="{{ url_for('auth.login') }}">Connexion</a>
         <a class="btn btn-sm" href="{{ url_for('auth.signup') }}">Créer un compte</a>
       {% endif %}
-      <button class="icon-btn menu-toggle" id="nav-toggle" type="button" aria-label="Menu"><i class="fa-solid fa-bars"></i></button>
     </div>
+    <button class="icon-btn menu-toggle" id="nav-toggle" type="button" aria-label="Ouvrir le menu" aria-expanded="false" aria-controls="mobile-menu"><i class="fa-solid fa-bars"></i>{% if current_user and unread_notifications %}<span class="dot">{{ unread_notifications if unread_notifications < 100 else '99+' }}</span>{% endif %}</button>
+  </div>
+  {# Menu unique sur mobile : toutes les options derrière le bouton de droite. #}
+  <div class="mobile-menu" id="mobile-menu" hidden>
+    <form class="menu-search" action="{{ url_for('public.search') }}" role="search">
+      <i class="fa-solid fa-magnifying-glass"></i>
+      <input type="search" name="q" placeholder="Produit, boutique, ville…" aria-label="Rechercher">
+    </form>
+    {% if space_menu %}{% include "partials/space_nav.html" %}{% endif %}
+    <nav class="side-nav">
+      <div class="side-title">Y-Shops</div>
+      <a href="{{ url_for('public.home') }}"><i class="fa-solid fa-house"></i>Accueil</a>
+      <a href="{{ url_for('public.search') }}"><i class="fa-solid fa-store"></i>Boutiques</a>
+      <a href="{{ url_for('public.scanner') }}"><i class="fa-solid fa-qrcode"></i>Scanner</a>
+      <a href="{{ url_for('public.pricing') }}"><i class="fa-solid fa-tags"></i>Tarifs</a>
+      <a href="{{ url_for('public.trends') }}"><i class="fa-solid fa-fire"></i>Tendances</a>
+    </nav>
+    {% if not space_menu %}
+    <nav class="side-nav">
+      <div class="side-title">Compte</div>
+      {% if current_user %}
+      {% if current_user.is_admin %}<a href="{{ url_for('admin.home') }}"><i class="fa-solid fa-shield-halved"></i>Administration</a>{% endif %}
+      <a href="{{ url_for('dashboard.messages') }}"><i class="fa-regular fa-comments"></i>Messages</a>
+      <a href="{{ url_for('dashboard.notifications') }}"><i class="fa-regular fa-bell"></i>Notifications{% if unread_notifications %} <span class="badge red" style="margin-left:auto">{{ unread_notifications }}</span>{% endif %}</a>
+      <a href="{{ url_for('dashboard.home') }}"><i class="fa-solid fa-gauge-high"></i>Tableau de bord</a>
+      <form method="post" action="{{ url_for('auth.logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="menu-logout" type="submit"><i class="fa-solid fa-right-from-bracket"></i>Déconnexion</button></form>
+      {% else %}
+      <a href="{{ url_for('auth.login') }}"><i class="fa-solid fa-right-to-bracket"></i>Connexion</a>
+      <a href="{{ url_for('auth.signup') }}"><i class="fa-solid fa-user-plus"></i>Créer un compte</a>
+      {% endif %}
+    </nav>
+    {% endif %}
   </div>
 </header>

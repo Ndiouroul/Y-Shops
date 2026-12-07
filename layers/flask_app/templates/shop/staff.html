@@ -1,10 +1,11 @@
 {% extends "layouts/dashboard.html" %}
+{% from "socle/drawer.html" import drawer, drawer_button %}
 {% from "partials/macros.html" import status_badge %}
 {% block title %}Personnel — {{ shop.name }}{% endblock %}
 {% block main %}
-<div class="main-head"><div><h1>Personnel</h1><p>Les droits sont propres à cette boutique : un utilisateur peut être gérant ici et vendeur ailleurs.</p></div></div>
-<div class="grid g3" style="align-items:start">
-  <div class="card" style="grid-column:span 2">
+<div class="main-head"><div><h1>Personnel</h1><p>Les droits sont propres à cette boutique : un utilisateur peut être gérant ici et vendeur ailleurs.</p></div><div class="drawer-actions">{{ drawer_button('d-membre', 'Ajouter un membre', 'fa-user-plus', 'btn') }}</div></div>
+<div>
+  <div class="card">
     <div class="table-wrap"><table class="table">
       <thead><tr><th>Membre</th><th>Rôle</th><th>Historique</th><th>Statut</th><th></th></tr></thead>
       <tbody>
@@ -18,7 +19,8 @@
                 <select name="role" style="width:auto" {{ 'disabled' if role != 'owner' and m.role == 'manager' }}>
                   {% for k in ('manager', 'seller') %}<option value="{{ k }}" {{ 'selected' if m.role == k }}>{{ roles[k] }}</option>{% endfor %}</select>
                 <label class="check small"><input type="checkbox" name="can_view_history" value="1" {{ 'checked' if m.can_view_history or m.role == 'manager' }} {{ 'disabled' if m.role == 'manager' }}> Accès aux jours précédents</label>
-                {{ status_badge(m.status) }}
+                <label class="small">Jusqu'au <input type="date" name="expires_on" value="{{ m.expires_at.strftime('%Y-%m-%d') if m.expires_at else '' }}" style="width:auto" title="Laisser vide : sans limite"></label>
+                {{ status_badge(m.status) }}{% if m.expires_at and m.expires_at < now %} <span class="badge red">Expiré</span>{% endif %}
                 <span class="grow"></span>
                 <button class="btn btn-sm btn-outline" type="submit">Mettre à jour</button>
                 <button class="btn btn-sm btn-danger" type="submit" name="remove" value="1" data-confirm="Retirer ce membre de la boutique ?">Retirer</button>
@@ -29,15 +31,19 @@
       </tbody>
     </table></div>
   </div>
-  <form class="card card-body form" method="post">
+
+</div>
+{% call drawer('d-membre', 'Ajouter un membre', 'fa-user-plus', "S'il n'a pas encore de compte, une invitation lui est envoyée.") %}
+  <form data-ajax class="form" method="post">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <h3>Ajouter un membre</h3>
+    
     <div class="field"><label>Nom affiché</label><input name="name"></div>
     <div class="field"><label>Email du compte Y-Shops</label><input type="email" name="email" required><span class="help">S'il n'a pas encore de compte, une invitation lui est envoyée.</span></div>
     <div class="field"><label>Rôle</label><select name="role">{% if role == 'owner' %}<option value="manager">Gérant</option>{% endif %}<option value="seller" selected>Vendeur</option></select></div>
     <label class="check small"><input type="checkbox" name="can_view_history" value="1"> Le vendeur peut consulter les jours précédents</label>
+    <div class="field"><label>Rôle temporaire jusqu'au (facultatif)</label><input type="date" name="expires_on"><span class="help">Après cette date, le membre perd automatiquement ses droits sur la boutique.</span></div>
     <button class="btn" type="submit">Ajouter</button>
     <div class="small muted"><strong>Gérant :</strong> accès global à cette boutique (produits, stock, comptabilité, rapports).<br><strong>Vendeur :</strong> enregistre ses ventes et consulte sa journée.</div>
   </form>
-</div>
+{% endcall %}
 {% endblock %}

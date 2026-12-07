@@ -42,9 +42,14 @@ def register(app):
         parts = [p for p in (name or "?").replace("-", " ").split() if p]
         return "".join(p[0] for p in parts[:2]).upper() or "?"
 
+    from ..socle import senegal
+    _senegal_options = senegal.as_options()
+
     @app.context_processor
     def inject():
         from ..services.messaging import unread_count
         user = getattr(g, "user", None)
+        from ..services import transit
         return {"current_user": user, "unread_notifications": unread_count(user.id) if user else 0,
-                "now": utcnow()}
+                "now": utcnow(), "senegal_options": _senegal_options, "transit_ok": transit.configured(),
+                "commune_label": senegal.label}

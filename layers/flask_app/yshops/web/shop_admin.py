@@ -10,7 +10,7 @@ from ..models import Anomaly, DailyClosure, LedgerEvent, Order, Product, Purchas
 from ..services import accounting, ai, archives, orders, packages, sharing, shops, storage
 from ..services import products as product_service
 from ..theme import PRESETS, RADII, SURFACES, css_variables
-from ..utils import DomainError, Forbidden, NotFound
+from ..utils import DomainError, Forbidden, NotFound, utcnow
 from .helpers import base_url, shop_access
 
 bp = Blueprint("shop_admin", __name__, url_prefix="/dashboard/boutiques/<shop_id>")
@@ -133,7 +133,7 @@ def staff(shop_id):
             m = shops.invite_member(g.shop, g.user, request.form)
             flash("Membre ajouté." if m.status == "active" else "Invitation envoyée : l'accès sera activé à la création du compte.", "success")
         return _back("shop_admin.staff")
-    return render_template("shop/staff.html", members=shops.members(g.shop), roles=shops.ROLES)
+    return render_template("shop/staff.html", members=shops.members(g.shop), roles=shops.ROLES, now=utcnow())
 
 
 # ------------------------------------------------------------------ catégories & produits
@@ -211,8 +211,12 @@ def product_action(shop_id, product_id):
         product_service.release_lock(product, g.user)
         return _back("shop_admin.products")
     elif action == "ai_validate":
-        ai.validate_product_ai(g.user, g.shop, product, request.form.get("request_id"))
-        flash(f"Validation IA effectuée ({ai.PRICE_VALIDATION} FCFA).", "success")
+        usage = ai.validate_product_ai(g.user, g.shop, product, request.form.get("request_id"))
+        if usage.status == "pending":
+            flash("Analyse IA lancée : le résultat apparaîtra sur la fiche (facturée seulement une fois terminée, "
+                  f"{ai.PRICE_VALIDATION} FCFA).", "success")
+        else:
+            flash(f"Validation IA effectuée ({ai.PRICE_VALIDATION} FCFA).", "success")
     elif action == "stock":
         accounting.require_local(g.shop)
         delta = int(request.form.get("delta") or 0)
@@ -245,8 +249,11 @@ def orders_page(shop_id):
         flash("Commande mise à jour.", "success")
         return _back("shop_admin.orders_page")
     status = request.args.get("statut") or None
-    return render_template("shop/orders.html", items=orders.for_shop(shop_id, status), status=status, statuses=orders.STATUSES,
-                           methods=accounting.METHODS)
+    from ..services import transit
+    items = orders.for_shop(shop_id, status)
+    return render_template("shop/orders.html", items=items, status=status, statuses=orders.STATUSES,
+                           methods=accounting.METHODS, missions=transit.missions_for(items),
+                           transit_labels=transit.STATUS_LABELS)
 
 
 # ------------------------------------------------------------------ caisse & ventes
@@ -310,6 +317,9 @@ def purchases(shop_id):
         if form == "supplier":
             accounting.add_supplier(g.shop, request.form)
             flash("Fournisseur ajouté.", "success")
+        elif form == "new":
+            purchase = accounting.new_invoice(g.shop, g.user)
+            return redirect(url_for("shop_admin.purchase_detail", shop_id=shop_id, purchase_id=purchase.id))
         elif form == "pay":
             purchase = Session.get(Purchase, request.form.get("purchase_id"))
             if not purchase or purchase.shop_id != shop_id:
@@ -338,6 +348,44 @@ def purchases(shop_id):
         items = [p for p in items if any(i.get("product_id") == product_filter for i in p.items)]
     return render_template("shop/purchases.html", items=items, suppliers=suppliers, methods=accounting.METHODS,
                            products=product_service.list_for_shop(shop_id), supplier_filter=supplier_filter, product_filter=product_filter)
+
+
+@bp.route("/achats/<purchase_id>", methods=["GET", "POST"])
+@shop_access("owner", "manager")
+def purchase_detail(shop_id, purchase_id):
+    """Facture d'achat structurée : vide au départ, remplie par boutons et fenêtres modales, puis enregistrée."""
+    purchase = Session.get(Purchase, purchase_id)
+    if not purchase or purchase.shop_id != shop_id:
+        raise NotFound("Facture introuvable.")
+    if request.method == "POST":
+        action, f = request.form.get("action"), request.form
+        if action == "supplier":
+            sup = accounting.invoice_supplier(g.shop, purchase, f)
+            flash(f"Fournisseur : {sup.name}.", "success")
+        elif action == "details":
+            accounting.invoice_details(g.shop, purchase, f)
+            flash("Informations enregistrées.", "success")
+        elif action == "line":
+            accounting.invoice_add_line(g.shop, purchase, f)
+            flash("Produit ajouté à la facture.", "success")
+        elif action == "remove_line":
+            accounting.invoice_remove_line(g.shop, purchase, f.get("index", -1))
+        elif action == "document":
+            accounting.invoice_attach(g.shop, purchase, request.files.get("document"))
+            flash("Pièce jointe ajoutée.", "success")
+        elif action == "validate":
+            accounting.invoice_validate(g.shop, g.user, purchase, f.get("amount_paid"), f.get("method", "cash"))
+            flash("Facture enregistrée : stock chargé et comptabilité mise à jour.", "success")
+        elif action == "cancel":
+            accounting.invoice_cancel(g.shop, purchase)
+            flash("Facture annulée.", "success")
+        elif action == "pay":
+            accounting.pay_supplier(g.shop, g.user, purchase, f.get("amount"), f.get("method"))
+            flash("Règlement enregistré.", "success")
+        return redirect(url_for("shop_admin.purchase_detail", shop_id=shop_id, purchase_id=purchase.id))
+    suppliers = Session.scalars(select(Supplier).where(Supplier.shop_id == shop_id).order_by(Supplier.name)).all()
+    return render_template("shop/purchase.html", p=purchase, suppliers=suppliers, methods=accounting.METHODS,
+                           products=product_service.list_for_shop(shop_id), units=accounting.PURCHASE_UNITS)
 
 
 @bp.route("/achats/<purchase_id>/facture/<int:index>")

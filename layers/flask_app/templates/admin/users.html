@@ -18,8 +18,6 @@
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="user_id" value="{{ u.id }}">
           {% if u.status == 'active' %}<button class="btn btn-sm btn-danger" name="action" value="suspend" data-confirm="Suspendre ce compte ?">Suspendre</button>
           {% else %}<button class="btn btn-sm btn-outline" name="action" value="activate">Réactiver</button>{% endif %}
-          <details class="inline"><summary class="btn btn-sm btn-ghost">Créditer GPU</summary>
-            <span class="row" style="gap:.3rem"><input type="number" name="amount" min="1" placeholder="FCFA" style="width:100px"><input name="reference" placeholder="Référence" style="width:130px"><button class="btn btn-sm" name="action" value="credit_gpu">OK</button></span></details>
         </form>{% endif %}</td>
     </tr>
   {% else %}<tr><td colspan="5" class="empty">Aucun utilisateur.</td></tr>{% endfor %}</tbody>

@@ -12,6 +12,7 @@
 
 {% if lock_error %}<div class="notice warn" style="margin-bottom:1rem"><i class="fa-solid fa-lock"></i> {{ lock_error }} La fiche est en lecture seule.</div>{% endif %}
 {% if product and product.quota_hidden %}<div class="notice warn" style="margin-bottom:1rem">Ce produit est masqué car la capacité de vos packages est atteinte. Il sera remis en ligne automatiquement avec un package supérieur.</div>{% endif %}
+{% if product and product.validation and product.validation.get('pending') %}<div class="notice" style="margin-bottom:1rem"><i class="fa-solid fa-robot"></i> Analyse IA en cours sur le serveur GPU : le résultat apparaîtra ici (facturée seulement une fois terminée).</div>{% endif %}
 {% if product and product.validation and product.validation.get('issues') %}
   <div class="notice {{ 'danger' if product.status in ('rejected', 'disabled') else '' }}" style="margin-bottom:1rem">
     <strong>Contrôle de publication ({{ product.validation.get('engine') }}) :</strong>

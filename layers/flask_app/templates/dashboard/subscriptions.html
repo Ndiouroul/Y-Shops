@@ -12,7 +12,6 @@
     {{ meter(cap.used_shops, cap.shops, 'Boutiques') }}<div style="height:.7rem"></div>
     {{ meter(cap.used_products, cap.products, 'Produits publiés') }}
     <p class="small muted" style="margin:.8rem 0 0">{% if cap.is_free_plan %}Package Découverte (gratuit).{% else %}{{ cap.packages | length }} package(s) actif(s) cumulé(s).{% endif %}</p>
-    {% if wallet > 0 %}<div class="notice" style="margin-top:.8rem"><i class="fa-solid fa-microchip"></i> {{ wallet | fcfa }} de rémunération GPU seront déduits de votre prochain paiement si vous le souhaitez.</div>{% endif %}
   </div>
   <div class="card card-body" style="grid-column:span 2">
     <h3>Calculer le package adapté</h3>
@@ -34,7 +33,6 @@
       <h3 style="margin:0">{{ t.name }}</h3>
       <div class="price">{{ t.price | fcfa }}</div>
       <ul><li><i class="fa-solid fa-store"></i> {{ t.shops }} boutiques</li><li><i class="fa-solid fa-box"></i> {{ t.products }} produits</li></ul>
-      {% if wallet > 0 %}<label class="check small"><input type="checkbox" name="use_gpu_credit" value="1" checked> Déduire ma rémunération GPU</label>{% endif %}
       <button class="btn {{ '' if rec and rec.tier == t.tier else 'btn-outline' }}" type="submit">Souscrire</button>
     </form>
   {% endfor %}
@@ -44,7 +42,6 @@
     <h3 style="margin:0">Gestion locale</h3>
     <div class="price">{{ local_price | fcfa }}</div>
     <ul><li><i class="fa-solid fa-cash-register"></i> Caisse & stocks</li><li><i class="fa-solid fa-book"></i> Comptabilité vérifiable</li><li><i class="fa-solid fa-chart-column"></i> Rapports</li></ul>
-    {% if wallet > 0 %}<label class="check small"><input type="checkbox" name="use_gpu_credit" value="1" checked> Déduire ma rémunération GPU</label>{% endif %}
     <button class="btn" type="submit">{{ 'Ajouter 30 jours' if cap.has_local else 'Activer' }}</button>
   </form>
 </div>
@@ -67,7 +64,6 @@
               <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
               <input type="hidden" name="kind" value="{{ s.kind }}"><input type="hidden" name="tier" value="{{ s.tier }}">
               {% if s.status == 'active' %}<input type="hidden" name="renew_id" value="{{ s.id }}">{% endif %}
-              {% if wallet > 0 %}<input type="hidden" name="use_gpu_credit" value="1">{% endif %}
               <button class="btn btn-sm btn-outline" type="submit">Renouveler</button>
             </form>
             {% endif %}

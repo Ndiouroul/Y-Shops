@@ -1,27 +1,30 @@
-"""Services IA facturés à l'usage (postpayés) via Workshop Cloud.
+"""Services IA facturés à l'usage (postpayés) via le serveur GPU Cons Y-GPU (readme_cons §11).
 
-- Génération : 0,20 FCFA par mot effectivement généré.
-- Validation : 50 FCFA par validation.
-- Une tentative échouée n'est jamais facturée ; chaque requête a un identifiant
-  unique pour éviter les doubles débits.
-Sans WORKSHOP_URL, un moteur local de repli (règles + gabarits) est utilisé.
+- Génération : 0,20 FCFA par mot effectivement généré, par le modèle de conversation **propre à Y-Shops**
+  (Qwen3.5-0.8B spécialisable par entraînement complet sur le domaine du commerce).
+- Validation : 50 FCFA par validation, par le modèle multimodal de validation (cohérence texte + photos, lues par
+  lien signé temporaire) ; analyse asynchrone suivie par le worker, facturée seulement une fois terminée.
+- Une tentative échouée n'est jamais facturée ; chaque requête a un identifiant unique (pas de double débit).
+Sans Y-GPU (non configuré), un moteur local de repli (règles + gabarits) est utilisé.
 """
+import json
 import logging
 import re
 from decimal import Decimal
 
-import requests
 from flask import current_app
 from sqlalchemy import func, select
 
 from ..db import Session
-from ..models import AIUsage, Payment
+from ..models import AIUsage, Payment, Product
+from ..socle import ai_review, ygpu_client
 from ..utils import DomainError, money, new_id, utcnow
 from .common import audit, emit
 
 log = logging.getLogger("yshops.ai")
 PRICE_PER_WORD = Decimal("0.20")
 PRICE_VALIDATION = Decimal("50")
+BLOCKING = ("CRITICAL", "HIGH")
 
 
 def _period(dt=None):
@@ -30,14 +33,6 @@ def _period(dt=None):
 
 def count_words(text):
     return len(re.findall(r"\b[\w'’-]+\b", text or "", flags=re.UNICODE))
-
-
-def _workshop(task, payload):
-    cfg = current_app.config
-    resp = requests.post(f"{cfg['WORKSHOP_URL']}/api/v1/tasks/{task}", json=payload,
-                         headers={"Authorization": f"Bearer {cfg.get('WORKSHOP_TOKEN', '')}"}, timeout=60)
-    resp.raise_for_status()
-    return resp.json()
 
 
 def _local_description(product):
@@ -55,13 +50,13 @@ def _local_description(product):
     return " ".join(parts)
 
 
-def _record(user, shop_id, kind, request_id, words, cost, status, engine, result):
-    usage = AIUsage(request_id=request_id, user_id=user.id, shop_id=shop_id, kind=kind, words=words,
+def _record(user_id, shop_id, kind, request_id, words, cost, status, engine, result):
+    usage = AIUsage(request_id=request_id, user_id=user_id, shop_id=shop_id, kind=kind, words=words,
                     cost=cost, status=status, engine=engine, result=result, statement_period=_period())
     Session.add(usage)
     Session.flush()
     if status == "succeeded":
-        emit("gpu.job.completed", request_id=request_id, kind=kind, user_id=user.id, cost=str(cost))
+        emit("gpu.job.completed", request_id=request_id, kind=kind, user_id=user_id, cost=str(cost))
     return usage
 
 
@@ -70,55 +65,137 @@ def generate_description(user, shop, product_fields, request_id=None):
     existing = Session.scalar(select(AIUsage).where(AIUsage.request_id == request_id))
     if existing:
         return existing
-    engine = "workshop" if current_app.config.get("WORKSHOP_URL") else "local"
+    engine = "ygpu" if ygpu_client.enabled() else "local"
     try:
-        if engine == "workshop":
-            data = _workshop("generate", {"request_id": request_id, "kind": "product_description",
-                                          "input": product_fields, "lang": "fr"})
-            text = (data.get("text") or "").strip()
-        else:
+        text = ""
+        if engine == "ygpu":
+            facts = {k: str(product_fields.get(k) or "")[:300] for k in ("name", "brand", "category", "keywords")}
+            prompt = ("Rédige en français une description commerciale de 50 à 110 mots pour ce produit d'une boutique "
+                      "Y-Shops. N'invente ni caractéristique, ni garantie, ni origine, ni promotion non déclarées. "
+                      "Réponds uniquement par la description.\n" + json.dumps(facts, ensure_ascii=False))
+            try:
+                data = ygpu_client.converse(f"gen-{request_id}", prompt, context={"task": "product_description"},
+                                            user=user.id, idempotency=request_id)
+                text = str(data.get("reply") or "").strip()[:2000]
+            except (ygpu_client.YGPUUnavailable, ygpu_client.YGPURefused) as exc:
+                log.info("Génération Y-GPU indisponible (%s) : moteur local", exc)
+                engine = "local"
+        if engine == "local":
             text = _local_description(product_fields)
         if not text:
             raise RuntimeError("réponse vide")
     except Exception as exc:
         log.warning("Échec génération IA %s : %s", request_id, exc)
-        _record(user, shop.id if shop else None, "generation", request_id, 0, Decimal("0"), "failed", engine, {"error": str(exc)[:200]})
+        _record(user.id, shop.id if shop else None, "generation", request_id, 0, Decimal("0"), "failed", engine,
+                {"error": str(exc)[:200]})
         raise DomainError("Le service de génération est momentanément indisponible. Aucun montant n'a été facturé.")
     words = count_words(text)
     cost = money(PRICE_PER_WORD * words)
-    usage = _record(user, shop.id if shop else None, "generation", request_id, words, cost, "succeeded", engine, {"text": text})
+    usage = _record(user.id, shop.id if shop else None, "generation", request_id, words, cost, "succeeded", engine,
+                    {"text": text})
     audit(user.id, "ai.generation", "ai_usage", usage.id, words=words)
     return usage
 
 
+# ------------------------------------------------------------------ validation (Y-GPU, asynchrone)
+def _entity(product):
+    def build():
+        entity = {"type": "product", "id": product.id, "version": product.version or 1,
+                  "texts": [product.name or "", product.description or ""],
+                  "data": {"name": product.name, "brand": product.brand, "price": str(product.price),
+                           "category": product.category.name if getattr(product, "category", None) else "",
+                           "description": product.description},
+                  "images": ai_review.media(product.images or [])}
+        context = {"operation": "UPDATE" if product.published_at else "CREATE", "task": "coherence",
+                   "domain": "commerce", "project": "y-shops"}
+        return entity, context
+    return build
+
+
+def _issues_from(result):
+    """Constatations de l'IA → points affichés sur la fiche (avis : la publication reste régie par les règles)."""
+    issues = []
+    for f in (result.get("findings") or [])[:20]:
+        sev = str(f.get("severity") or "MEDIUM").upper()
+        issues.append({"code": f"IA_{f.get('category') or 'AUTRE'}", "severity": "error" if sev in BLOCKING else "warning",
+                       "message": f.get("description") or "Point signalé par l'analyse IA."})
+    if str(result.get("coherence") or "").upper() == "INCOHERENT" and not any(i["severity"] == "error" for i in issues):
+        issues.append({"code": "IA_COHERENCE", "severity": "error",
+                       "message": "L'analyse IA juge la fiche incohérente avec ses photos ou sa description."})
+    return issues
+
+
+def _apply(usage, product, review):
+    """Termine une validation : résultat sur la fiche, facturation, notification."""
+    from .products import validate
+    res = review.get("result") or {}
+    issues = validate(product) + _issues_from(res)
+    product.validation = {"issues": issues, "at": utcnow().isoformat(), "engine": "IA (Y-GPU)",
+                          "coherence": res.get("coherence"), "confidence": res.get("confidence")}
+    usage.status, usage.cost = "succeeded", PRICE_VALIDATION
+    usage.result = {"issues": issues, "review": review}
+    emit("gpu.job.completed", request_id=usage.request_id, kind="validation", user_id=usage.user_id,
+         cost=str(PRICE_VALIDATION))
+    audit(usage.user_id, "ai.validation", "product", product.id, coherence=res.get("coherence"))
+
+
 def validate_product_ai(user, shop, product, request_id=None):
-    """Validation approfondie facturée (cohérence image/description, contenu)."""
+    """Validation approfondie facturée (cohérence image/description, contenu). Renvoie l'usage : « succeeded »
+    (résultat immédiat ou moteur local) ou « pending » (analyse en cours chez Y-GPU, terminée par le worker)."""
     from .products import validate
     request_id = request_id or new_id("req_")
     existing = Session.scalar(select(AIUsage).where(AIUsage.request_id == request_id))
     if existing:
         return existing
-    engine = "workshop" if current_app.config.get("WORKSHOP_URL") else "local"
-    try:
-        if engine == "workshop":
-            data = _workshop("validate", {"request_id": request_id, "kind": "product",
-                                          "input": {"name": product.name, "description": product.description,
-                                                    "price": str(product.price), "images": product.images}})
-            issues = data.get("issues") or []
-        else:
-            issues = validate(product)
-            words = count_words(product.description)
-            if product.images and words and words < 8:
-                issues.append({"code": "COHERENCE", "severity": "warning",
-                               "message": "Description trop succincte pour vérifier la cohérence avec les photos."})
-    except Exception as exc:
-        log.warning("Échec validation IA %s : %s", request_id, exc)
-        _record(user, shop.id, "validation", request_id, 0, Decimal("0"), "failed", engine, {"error": str(exc)[:200]})
+    if not ygpu_client.enabled():
+        issues = validate(product)
+        words = count_words(product.description)
+        if product.images and words and words < 8:
+            issues.append({"code": "COHERENCE", "severity": "warning",
+                           "message": "Description trop succincte pour vérifier la cohérence avec les photos."})
+        product.validation = {"issues": issues, "at": utcnow().isoformat(), "engine": "IA (local)"}
+        usage = _record(user.id, shop.id, "validation", request_id, 0, PRICE_VALIDATION, "succeeded", "local",
+                        {"issues": issues})
+        audit(user.id, "ai.validation", "product", product.id)
+        return usage
+    review = ai_review.advance({}, _entity(product), request_id)
+    if review.get("state") in ("unavailable", "refused"):
+        log.warning("Validation Y-GPU %s impossible : %s", request_id, review.get("error"))
+        _record(user.id, shop.id, "validation", request_id, 0, Decimal("0"), "failed", "ygpu",
+                {"error": review.get("error", "")[:200]})
         raise DomainError("Le service de validation est momentanément indisponible. Aucun montant n'a été facturé.")
-    product.validation = {"issues": issues, "at": utcnow().isoformat(), "engine": f"IA ({engine})"}
-    usage = _record(user, shop.id, "validation", request_id, 0, PRICE_VALIDATION, "succeeded", engine, {"issues": issues})
-    audit(user.id, "ai.validation", "product", product.id)
+    usage = _record(user.id, shop.id, "validation", request_id, 0, Decimal("0"), "pending", "ygpu",
+                    {"review": review, "product_id": product.id})
+    if review["state"] == "done":
+        _apply(usage, product, review)
+    else:
+        product.validation = {**(product.validation or {}), "pending": request_id, "engine": "IA (Y-GPU, en cours)"}
     return usage
+
+
+def advance_pending(limit=20):
+    """Worker : suit les validations en cours chez Y-GPU ; facture uniquement celles qui aboutissent."""
+    done = 0
+    rows = Session.scalars(select(AIUsage).where(AIUsage.kind == "validation", AIUsage.status == "pending")
+                           .order_by(AIUsage.created_at).limit(limit)).all()
+    for usage in rows:
+        result = dict(usage.result or {})
+        product = Session.get(Product, result.get("product_id") or "")
+        review = ai_review.advance(result.get("review") or {}, _entity(product) if product else lambda: ({}, {}),
+                                   usage.request_id)
+        result["review"] = review
+        usage.result = result
+        if product is None or review["state"] in ("refused", "disabled"):
+            usage.status, usage.cost = "failed", Decimal("0")
+            if product is not None and (product.validation or {}).get("pending") == usage.request_id:
+                product.validation = {k: v for k, v in product.validation.items() if k != "pending"}
+        elif review["state"] == "done":
+            _apply(usage, product, review)
+            from .messaging import notify
+            notify(usage.user_id, "commerce", f"Validation IA terminée : {product.name}",
+                   ai_review.summary(review), link=f"/dashboard/boutiques/{product.shop_id}/produits/{product.id}")
+        done += 1
+    return done
 
 
 def statement(user_id, period=None):

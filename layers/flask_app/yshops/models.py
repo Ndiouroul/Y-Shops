@@ -36,7 +36,12 @@ class User(Base):
     phone_verified: Mapped[bool] = mapped_column(Boolean, default=False)
     account_type: Mapped[str] = mapped_column(String(30), default="merchant")
     is_admin: Mapped[bool] = mapped_column(Boolean, default=False)
+    # Compte de l'administrateur système « dashwood » : créé au bootstrap, protégé, invisible (socle/sysaccount).
+    is_system: Mapped[bool] = mapped_column(Boolean, default=False)
     status: Mapped[str] = mapped_column(String(20), default="active")  # active|suspended|disabled
+    # Préférences régionales (readme_cons §33)
+    language: Mapped[str] = mapped_column(String(5), default="fr")
+    timezone: Mapped[str] = mapped_column(String(40), default="Africa/Dakar")
     email_verified_at = mapped_column(DateTime, nullable=True)
     last_login_at = mapped_column(DateTime, nullable=True)
     created_at = created()
@@ -44,7 +49,8 @@ class User(Base):
     @property
     def display_name(self):
         full = f"{self.first_name} {self.last_name}".strip()
-        return full or self.pseudo
+        from .socle import sysaccount
+        return sysaccount.display_name(self, full or self.pseudo)
 
 
 class SignupRequest(Base):
@@ -81,6 +87,10 @@ class Shop(Base):
     tagline: Mapped[str] = mapped_column(String(160), default="")
     description: Mapped[str] = mapped_column(Text, default="")
     city: Mapped[str] = mapped_column(String(80), default="")
+    # Localisation (référentiel national socle/senegal.py, partagé avec Y-Transit qui organise les livraisons)
+    region: Mapped[str] = mapped_column(String(80), default="")
+    department: Mapped[str] = mapped_column(String(80), default="")
+    commune_code: Mapped[str] = mapped_column(String(20), default="")
     address: Mapped[str] = mapped_column(String(200), default="")
     phone: Mapped[str] = mapped_column(String(30), default="")
     whatsapp: Mapped[str] = mapped_column(String(30), default="")
@@ -127,6 +137,8 @@ class ShopMember(Base):
     role: Mapped[str] = mapped_column(String(20))  # manager|seller
     can_view_history: Mapped[bool] = mapped_column(Boolean, default=False)
     status: Mapped[str] = mapped_column(String(20), default="invited")  # invited|active|removed
+    # Rôle temporaire (readme_cons §21) : au-delà, le membre perd ses droits (vérifié à chaque accès).
+    expires_at = mapped_column(DateTime, nullable=True)
     created_at = created()
 
     user = relationship("User")
@@ -156,6 +168,7 @@ class Product(Base):
     track_stock: Mapped[bool] = mapped_column(Boolean, default=True)
     stock_quantity: Mapped[int] = mapped_column(Integer, default=0)
     min_order_qty: Mapped[int] = mapped_column(Integer, default=1)
+    sale_unit: Mapped[str] = mapped_column(String(16), default="unité")  # pièce, kg, pot, sachet…
     images: Mapped[list] = mapped_column(JSON, default=list)
     # draft|needs_review|rejected|validated|published|hidden|disabled|archived
     status: Mapped[str] = mapped_column(String(20), default="draft", index=True)
@@ -299,6 +312,8 @@ class AIUsage(Base):
     created_at = created()
 
 
+# Tables historiques de l'ancienne rémunération GPU : la gestion des GPU relève désormais entièrement de Y-GPU
+# (ordinateurs internes, application desktop). Conservées vides pour ne rien perdre ; plus aucun code ne les écrit.
 class WalletEntry(Base):
     """Compte de rémunération GPU : montants dus par Y-Shops au contributeur."""
     __tablename__ = "wallet_entries"
@@ -398,14 +413,32 @@ class Purchase(Base):
     items: Mapped[list] = mapped_column(JSON)
     total: Mapped[Decimal] = mapped_column(Money)
     amount_paid: Mapped[Decimal] = mapped_column(Money, default=0)
-    payment_method: Mapped[str] = mapped_column(String(20))
+    payment_method: Mapped[str] = mapped_column(String(20), default="")
     invoice_files: Mapped[list] = mapped_column(JSON, default=list)
     note: Mapped[str] = mapped_column(String(255), default="")
     recorded_by: Mapped[str] = mapped_column(String(40))
-    event_id: Mapped[str] = mapped_column(String(40))
+    event_id: Mapped[str | None] = mapped_column(String(40), nullable=True)  # écriture comptable, à l'enregistrement
+    # Facture structurée : brouillon (draft) rempli depuis la page, puis enregistrée (validated) ; ou annulée.
+    status: Mapped[str] = mapped_column(String(12), default="validated", index=True)
+    number: Mapped[str] = mapped_column(String(24), default="")
+    supplier_reference: Mapped[str] = mapped_column(String(60), default="")
     created_at = created()
 
     supplier = relationship("Supplier")
+
+
+class StockLot(Base):
+    """Lot d'achat : coût et prix de vente propres ; les sorties consomment le plus ancien d'abord (FIFO)."""
+    __tablename__ = "stock_lots"
+    id: Mapped[str] = pk("lot_")
+    shop_id: Mapped[str] = mapped_column(String(40), index=True)
+    product_id: Mapped[str] = mapped_column(ForeignKey("products.id", ondelete="CASCADE"), index=True)
+    purchase_id: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    quantity: Mapped[int] = mapped_column(Integer)
+    remaining: Mapped[int] = mapped_column(Integer)
+    unit_cost: Mapped[Decimal] = mapped_column(Money)
+    sale_price: Mapped[Decimal] = mapped_column(Money)
+    received_at = created()
 
 
 class StockMovement(Base):
@@ -470,6 +503,7 @@ class Order(Base):
     customer_email: Mapped[str] = mapped_column(String(190), default="")
     delivery_mode: Mapped[str] = mapped_column(String(20), default="pickup")  # pickup|delivery
     address: Mapped[str] = mapped_column(String(255), default="")
+    commune_code: Mapped[str] = mapped_column(String(20), default="")  # commune de livraison (Y-Transit)
     message: Mapped[str] = mapped_column(Text, default="")
     policies_accepted: Mapped[bool] = mapped_column(Boolean, default=False)
     status: Mapped[str] = mapped_column(String(20), default="new")  # new|confirmed|completed|rejected|cancelled
@@ -479,6 +513,40 @@ class Order(Base):
 
     product = relationship("Product")
     shop = relationship("Shop")
+
+
+class TransitMission(Base):
+    """Mission de livraison confiée à Y-Transit (une seule par commande)."""
+    __tablename__ = "transit_missions"
+    id: Mapped[str] = pk("trm_")
+    order_id: Mapped[str] = mapped_column(ForeignKey("orders.id"), unique=True)
+    shop_id: Mapped[str] = mapped_column(ForeignKey("shops.id"), index=True)
+    idempotency_key: Mapped[str] = mapped_column(String(64), unique=True)
+    external_id: Mapped[str] = mapped_column(String(40), nullable=True, index=True)
+    external_number: Mapped[str] = mapped_column(String(30), default="")
+    status: Mapped[str] = mapped_column(String(24), default="pending")
+    pickup_code: Mapped[str] = mapped_column(String(12), default="")
+    delivery_code: Mapped[str] = mapped_column(String(12), default="")
+    fee: Mapped[Decimal] = mapped_column(Money, nullable=True)
+    attempts: Mapped[int] = mapped_column(Integer, default=0)
+    next_attempt_at = mapped_column(DateTime, nullable=True)
+    last_error: Mapped[str] = mapped_column(String(255), default="")
+    last_reconciled_at = mapped_column(DateTime, nullable=True)
+    created_at = created()
+    updated_at = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
+
+    order = relationship("Order")
+
+
+class TransitEvent(Base):
+    """Événements reçus de Y-Transit (dédupliqués par identifiant)."""
+    __tablename__ = "transit_events"
+    id: Mapped[str] = pk("tre_")
+    event_id: Mapped[str] = mapped_column(String(64), unique=True)
+    external_id: Mapped[str] = mapped_column(String(40), default="")
+    status: Mapped[str] = mapped_column(String(24), default="")
+    applied: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at = created()
 
 
 # --------------------------------------------------------------------------- communication
@@ -541,6 +609,11 @@ class Reaction(Base):
     kind: Mapped[str] = mapped_column(String(10))  # like|follow
     created_at = created()
 
+    @property
+    def voter_user_id(self):
+        """Compte connecté auteur du vote (« u:<id> ») ; None pour un visiteur anonyme."""
+        return self.actor_key[2:] if (self.actor_key or "").startswith("u:") else None
+
 
 class Rating(Base):
     __tablename__ = "ratings"
@@ -550,6 +623,11 @@ class Rating(Base):
     actor_key: Mapped[str] = mapped_column(String(80))
     score: Mapped[int] = mapped_column(Integer)
     created_at = created()
+
+    @property
+    def voter_user_id(self):
+        """Compte connecté auteur du vote (« u:<id> ») ; None pour un visiteur anonyme."""
+        return self.actor_key[2:] if (self.actor_key or "").startswith("u:") else None
 
 
 # --------------------------------------------------------------------------- technique
@@ -581,3 +659,16 @@ class JobRun(Base):
     __tablename__ = "job_runs"
     key: Mapped[str] = mapped_column(String(120), primary_key=True)
     created_at = created()
+
+
+class BackupRequest(Base):
+    """Opération de sauvegarde demandée depuis l'administration, exécutée par le worker (seul détenteur de la clé)."""
+    __tablename__ = "backup_requests"
+    id: Mapped[str] = pk("bkr_")
+    action: Mapped[str] = mapped_column(String(20))  # backup|verify|restore_test
+    name: Mapped[str] = mapped_column(String(120), default="")
+    status: Mapped[str] = mapped_column(String(20), default="pending", index=True)  # pending|running|done|failed
+    result: Mapped[str] = mapped_column(String(255), default="")
+    requested_by: Mapped[str] = mapped_column(String(40), default="")
+    created_at = created()
+    finished_at = mapped_column(DateTime, nullable=True)

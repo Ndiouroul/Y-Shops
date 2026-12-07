@@ -1,0 +1,10 @@
+# Secrets et données locales : jamais dans le contexte de construction.
+.env
+.env.*
+!.env.example
+.backup.env
+seaweedfs-s3.local.json
+storage/
+**/__pycache__/
+**/*.pyc
+.git/

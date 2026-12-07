@@ -141,11 +141,18 @@ def paydunya_ipn():
     return ok({"status": payment.status})
 
 
-@bp.route("/internal/gpu/contributions", methods=["POST"])
-@service_required
-def gpu_contribution():
-    """Workshop Cloud → Y-Shops : crédit d'une contribution GPU reconnue (idempotent par référence)."""
-    payload = request.get_json(silent=True) or {}
-    created = payments.credit_contribution(payload.get("user_id"), payload.get("amount"), payload.get("reference"),
-                                           gpu=payload.get("gpu"), period=payload.get("period"), tasks=payload.get("tasks"))
-    return ok({"created": created}, 201 if created else 200)
+@bp.post("/webhooks/ytransit")
+def ytransit_webhook():
+    """Événements de livraison signés par Y-Transit (HMAC, horodatage, dédoublonnage)."""
+    from ..services import transit
+    from ..utils import Forbidden
+    try:
+        result = transit.handle_webhook(request.get_data(), request.headers.get("X-YTransit-Signature"))
+    except Forbidden as exc:
+        Session.rollback()
+        return jsonify({"ok": False, "error": {"message": str(exc)}}), 403
+    except DomainError as exc:
+        Session.rollback()
+        return jsonify({"ok": False, "error": {"message": str(exc)}}), 400
+    Session.commit()
+    return ok({"result": result})

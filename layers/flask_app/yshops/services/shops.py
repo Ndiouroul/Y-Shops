@@ -25,13 +25,18 @@ ROLES = {"owner": "Propriétaire", "manager": "Gérant", "seller": "Vendeur"}
 
 
 # ------------------------------------------------------------------ permissions
+def _member_active():
+    """Membre actif et non expiré (rôles temporaires, readme_cons §21)."""
+    return (ShopMember.status == "active") & (ShopMember.expires_at.is_(None) | (ShopMember.expires_at > utcnow()))
+
+
 def role_in(shop, user):
     if not user or not shop:
         return None
     if shop.owner_id == user.id:
         return "owner"
     member = Session.scalar(select(ShopMember).where(ShopMember.shop_id == shop.id, ShopMember.user_id == user.id,
-                                                     ShopMember.status == "active"))
+                                                     _member_active()))
     if member:
         return member.role
     return "admin" if user.is_admin else None
@@ -39,7 +44,7 @@ def role_in(shop, user):
 
 def membership(shop, user):
     return Session.scalar(select(ShopMember).where(ShopMember.shop_id == shop.id, ShopMember.user_id == user.id,
-                                                   ShopMember.status == "active"))
+                                                   _member_active()))
 
 
 def require(shop_id, user, *roles):
@@ -59,7 +64,7 @@ def require(shop_id, user, *roles):
 def shops_for_user(user):
     owned = Session.scalars(select(Shop).where(Shop.owner_id == user.id).order_by(Shop.created_at)).all()
     member_rows = Session.execute(select(Shop, ShopMember.role).join(ShopMember, ShopMember.shop_id == Shop.id)
-                                  .where(ShopMember.user_id == user.id, ShopMember.status == "active")).all()
+                                  .where(ShopMember.user_id == user.id, _member_active())).all()
     result = [(s, "owner") for s in owned]
     result += [(s, role) for s, role in member_rows if s.owner_id != user.id]
     return result
@@ -103,16 +108,22 @@ def _apply_basic_fields(shop, form):
     shop.kind = kind
     shop.tagline = (form.get("tagline") or "").strip()[:160]
     shop.description = description[:5000]
-    shop.city = (form.get("city") or "").strip()[:80]
-    shop.address = (form.get("address") or "").strip()[:200]
+    from ..socle import senegal
+    found = senegal.resolve(form.get("region"), form.get("department"), form.get("commune_code"))
+    if not found:
+        raise DomainError("Choisissez la région, le département et la commune de la boutique.")
+    address = (form.get("address") or "").strip()
+    if len(address) < 8:
+        raise DomainError("Indiquez l'adresse complète de la boutique (quartier, rue, numéro, repère).")
+    shop.region, shop.department, commune_name, shop.commune_code = found
+    shop.city = commune_name[:80]
+    shop.address = address[:200]
     shop.phone = clean_phone(form.get("phone"))
     shop.whatsapp = clean_phone(form.get("whatsapp"))
     shop.email = clean_email(email) if email else ""
 
 
 def create_shop(user, form, files, base_url):
-    if user.account_type == "gpu_contributor" and not user.is_admin:
-        raise DomainError("Un compte contributeur GPU ne peut pas ouvrir de boutique. Modifiez votre type de compte dans votre profil.")
     packages.check_can_add_shop(user.id)
     shop = Shop(owner_id=user.id, theme=dict(DEFAULT_THEME), policies={})
     _apply_basic_fields(shop, form)
@@ -183,6 +194,22 @@ def set_status(shop, user, status):
 
 
 # ------------------------------------------------------------------ personnel
+def _expiry(form):
+    """Date de fin facultative d'un rôle (champ « expires_on », AAAA-MM-JJ) : fin de journée, dans le futur."""
+    raw = (form.get("expires_on") or "").strip()
+    if not raw:
+        return None
+    from datetime import datetime, time
+    try:
+        day = datetime.strptime(raw, "%Y-%m-%d").date()
+    except ValueError:
+        raise DomainError("Date d'expiration invalide.")
+    end = datetime.combine(day, time(23, 59, 59))
+    if end <= utcnow():
+        raise DomainError("La date d'expiration doit être dans le futur.")
+    return end
+
+
 def invite_member(shop, user, form):
     email = clean_email(form.get("email"))
     role = form.get("role")
@@ -196,6 +223,7 @@ def invite_member(shop, user, form):
     member.role = role
     member.display_name = (form.get("name") or "").strip()[:120] or (target.display_name if target else email)
     member.can_view_history = bool(form.get("can_view_history"))
+    member.expires_at = _expiry(form)
     if target:
         member.user_id, member.status = target.id, "active"
     else:
@@ -227,6 +255,7 @@ def update_member(shop, user, member_id, form):
         if form.get("role") in ("manager", "seller"):
             member.role = form["role"]
         member.can_view_history = bool(form.get("can_view_history"))
+        member.expires_at = _expiry(form)
         if member.status == "removed":
             member.status = "active" if member.user_id else "invited"
     audit(user.id, "shop.member_updated", "shop", shop.id, member=member.id, status=member.status)

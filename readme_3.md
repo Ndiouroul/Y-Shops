@@ -663,3 +663,75 @@ La priorité du développement sera de disposer d'un socle fiable : API Flask, P
 La supervision avec Prometheus sera intégrée dès le départ afin de suivre le comportement réel du système.
 
 L'architecture devra rester suffisamment souple pour accueillir progressivement de nouvelles fonctionnalités et de nouvelles capacités sans remettre en cause les fondations de Y-Shops.
+
+---
+
+# Annexe — Pile de données et préparation de la version 2
+
+*Ajoutée le 2026-12-06. Décision du propriétaire. Règles communes : `readme_cons.md` §35.*
+
+## Trois systèmes de données, propres à Y-Shops
+
+La pile Docker de Y-Shops a **ses propres** instances (`yshops-postgres`, `yshops-arango`, `yshops-seaweedfs`). Aucune base n'est partagée avec un autre projet.
+
+- **PostgreSQL** : la source de vérité. Toute écriture métier commence ici.
+- **SeaweedFS**, bucket `yshops-files` : tous les fichiers (images des produits et des boutiques, logos, documents). Ce stockage est toujours actif (`YS_STORAGE_BACKEND=s3` par défaut). Les fichiers privés sont servis par l'application après contrôle d'accès. Y-GPU les lit par un lien signé qui expire (`/media/t`). Au démarrage du worker, les fichiers de l'ancien stockage local sont repris dans le bucket sans rien écraser.
+- **ArangoDB**, base `yshops` : les **relations entre entités** (boutiques, abonnements, votes, gérants, vendeurs, produits, commandes…). C'est une projection de PostgreSQL, réconciliée par le worker toutes les `GRAPH_SYNC_SECONDS` (300 s par défaut) et reconstructible à tout moment. Une panne d'ArangoDB ne bloque aucune opération.
+
+Identifiants dans `.env` (mode 600) : `YS_SEAWEED_ACCESS_KEY`, `YS_SEAWEED_SECRET_KEY`, `YS_ARANGO_PASSWORD`. La configuration S3 de SeaweedFS (`seaweedfs-s3.local.json`) est générée et n'est pas versionnée. Les sauvegardes chiffrées (`.backup.env`, clé détenue par le worker seul) comprennent PostgreSQL, le bucket et l'export JSONL du graphe.
+
+## Graphe des relations (`services/graph.py`, graphe `yshops`)
+
+Le graphe ne contient aucune donnée personnelle : ni e-mail, ni téléphone, ni nom de personne, ni adresse, ni montant de paiement. Le test `tests/test_graph.py` le vérifie.
+
+Sommets :
+
+| Collection | Table source | Attributs copiés |
+|---|---|---|
+| `users` | `User` | account_type, status |
+| `shops` | `Shop` | kind, slug, name, city, status |
+| `categories` | `Category` | name, slug |
+| `products` | `Product` | name, brand, status |
+| `subscriptions` | `Subscription` | kind, tier, name, status, starts_at, expires_at |
+| `orders` | `Order` | number, status, delivery_mode, created_at |
+| `suppliers` | `Supplier` | name |
+| `shares` | `ShareRequest` | status, created_at |
+
+Arêtes :
+
+| Relation | Sens | Source (clé → clé) | Attributs |
+|---|---|---|---|
+| `owns` | `users` → `shops` | `Shop` (owner_id → id) | |
+| `member_of` | `users` → `shops` | `ShopMember` (user_id → shop_id) | role, status, expires_at |
+| `category_of` | `categories` → `shops` | `Category` (id → shop_id) | |
+| `sells` | `shops` → `products` | `Product` (shop_id → id) | |
+| `in_category` | `products` → `categories` | `Product` (id → category_id) | |
+| `subscribed` | `users` → `subscriptions` | `Subscription` (user_id → id) | |
+| `ordered_from` | `orders` → `shops` | `Order` (id → shop_id) | |
+| `ordered_product` | `orders` → `products` | `Order` (id → product_id) | quantity |
+| `placed` | `users` → `orders` | `Order` (customer_user_id → id) | |
+| `supplies` | `suppliers` → `shops` | `Supplier` (id → shop_id) | |
+| `supplier_is_shop` | `suppliers` → `shops` | `Supplier` (id → linked_shop_id) | |
+| `shares_from` | `shares` → `shops` | `ShareRequest` (id → from_shop_id) | |
+| `shares_to` | `shares` → `shops` | `ShareRequest` (id → to_shop_id) | |
+| `listed_in` | `products` → `shops` | `SharedListing` (product_id → shop_id) | active |
+| `voted` | `users` → `shops` | `Rating` (voter_user_id → shop_id) | score |
+| `reacted` | `users` → `shops` | `Reaction` (voter_user_id → shop_id) | kind |
+
+Lecture des relations : `graph.neighbors("<collection>", "<id>", depth)`.
+
+## Version 2 : architecture hexagonale
+
+La version 2 réorganisera Y-Shops en ports et adaptateurs, selon la cible commune de `readme_cons.md` §35.4 :
+- `domain/` : règles métier en Python pur ;
+- `application/` : cas d'usage ;
+- `ports/` : interfaces ;
+- `adapters/` : PostgreSQL, SeaweedFS, ArangoDB, Y-GPU, paiements, e-mail, comptabilité, web.
+
+Pour la migration :
+- le module de stockage actuel devient l'adaptateur SeaweedFS du port `FileStore` ;
+- `services/graph.py` devient la déclaration du graphe côté domaine et l'adaptateur ArangoDB du port `RelationGraph` ;
+- les modules `services/*.py` se répartissent entre `domain/` et `application/` ;
+- les tests actuels restent le filet de sécurité de la migration.
+
+La pile de données ne change pas.

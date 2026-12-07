@@ -16,7 +16,8 @@
         <td class="mono">{{ o.number }}<div class="small muted">{{ o.created_at | dt }}</div></td>
         <td>{{ o.quantity }} × {{ o.product.name }}{% if o.message %}<div class="small muted">« {{ o.message | truncate(80) }} »</div>{% endif %}</td>
         <td>{{ o.customer_name }}<div class="small"><a href="tel:{{ o.customer_phone }}">{{ o.customer_phone }}</a></div></td>
-        <td class="small">{{ 'Livraison' if o.delivery_mode == 'delivery' else 'Retrait en boutique' }}{% if o.address %}<div class="muted">{{ o.address }}</div>{% endif %}</td>
+        <td class="small">{{ 'Livraison' if o.delivery_mode == 'delivery' else 'Retrait en boutique' }}{% if o.address %}<div class="muted">{{ o.address }}{% if o.commune_code %} — {{ commune_label(o.commune_code) }}{% endif %}</div>{% endif %}
+          {% set m = missions.get(o.id) %}{% if m %}<div>Y-Transit : <strong>{{ transit_labels[m.status] }}</strong>{% if m.pickup_code %} · code de remise <span class="mono">{{ m.pickup_code }}</span>{% endif %}{% if m.fee is not none %} · frais {{ m.fee | fcfa }}{% endif %}{% if m.last_error %}<div class="muted">{{ m.last_error }}</div>{% endif %}</div>{% endif %}</td>
         <td class="nowrap"><strong>{{ o.total | fcfa }}</strong></td>
         <td>{{ status_badge(o.status) }}</td>
         <td class="right">

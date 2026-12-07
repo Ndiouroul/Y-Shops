@@ -7,13 +7,19 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
+# Client PostgreSQL (pg_dump / restauration de test des sauvegardes, readme_cons §26), même version majeure que le
+# serveur (16) ou plus récente.
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends postgresql-client \
+ && rm -rf /var/lib/apt/lists/*
+
 COPY requirements/flask.txt /tmp/flask.txt
 RUN pip install -r /tmp/flask.txt && rm /tmp/flask.txt
 
 # Code en lecture seule pour l'utilisateur applicatif ; seul /app/storage est inscriptible.
 COPY --chown=root:root layers/flask_app /app
 RUN useradd --system --uid 10001 --no-create-home --shell /usr/sbin/nologin yshops \
-    && mkdir -p /app/storage && chown yshops:yshops /app/storage && chmod 750 /app/storage
+    && mkdir -p /app/storage /backups && chown yshops:yshops /app/storage /backups && chmod 750 /app/storage /backups
 
 USER yshops
 

@@ -35,3 +35,6 @@ storage/
 
 # Docker / local data
 *.pid
+.backup.env
+seaweedfs-s3.local.json
+.env.bak-*

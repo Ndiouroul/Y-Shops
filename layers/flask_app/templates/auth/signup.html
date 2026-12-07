@@ -4,7 +4,7 @@
 <span class="eyebrow">Étape 1 sur 2</span>
 <h1>Créer un compte</h1>
 <p class="muted">Nous vous enverrons un lien sécurisé (valable 24 h) pour confirmer votre adresse email.</p>
-<form class="form" method="post">
+<form data-ajax class="form" method="post">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   <div class="field"><label for="email">Adresse email</label><input id="email" type="email" name="email" autocomplete="email" required autofocus></div>
   <div class="field"><label for="pseudo">Pseudo</label><input id="pseudo" name="pseudo" minlength="3" maxlength="40" pattern="[A-Za-z0-9_.\-]{3,40}" required>

@@ -1,3 +1,4 @@
+{% from "socle/territory.html" import territory_fields %}
 {% set s = shop if shop else None %}
 <div class="grid g2">
   <div class="field"><label for="name">Nom commercial</label><input id="name" name="name" value="{{ s.name if s else '' }}" required maxlength="120"></div>
@@ -6,10 +7,8 @@
 </div>
 <div class="field"><label for="tagline">Accroche</label><input id="tagline" name="tagline" value="{{ s.tagline if s else '' }}" maxlength="160" placeholder="Ex. Tissus wax et créations artisanales"></div>
 <div class="field"><label for="description">Description</label><textarea id="description" name="description" required minlength="10">{{ s.description if s else '' }}</textarea></div>
-<div class="grid g2">
-  <div class="field"><label for="city">Ville</label><input id="city" name="city" value="{{ s.city if s else '' }}"></div>
-  <div class="field"><label for="address">Adresse / repère</label><input id="address" name="address" value="{{ s.address if s else '' }}"></div>
-</div>
+{{ territory_fields(senegal_options, s.region if s else '', s.department if s else '', s.commune_code if s else '') }}
+<div class="field"><label for="address">Adresse complète *</label><input id="address" name="address" value="{{ s.address if s else '' }}" required minlength="8" maxlength="200" placeholder="Quartier, rue, numéro, repère"><span class="help">Point de collecte des livraisons Y-Transit.</span></div>
 <div class="grid g3">
   <div class="field"><label for="phone">Téléphone</label><input id="phone" type="tel" name="phone" value="{{ s.phone if s else '' }}"></div>
   <div class="field"><label for="whatsapp">WhatsApp</label><input id="whatsapp" type="tel" name="whatsapp" value="{{ s.whatsapp if s else '' }}"></div>
