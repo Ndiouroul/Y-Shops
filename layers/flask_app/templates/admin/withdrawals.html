@@ -1,0 +1,21 @@
+{% extends "layouts/dashboard.html" %}
+{% from "partials/macros.html" import status_badge %}
+{% block title %}Retraits GPU — Administration{% endblock %}
+{% block main %}
+<div class="main-head"><div><h1>Retraits GPU</h1><p>Un retrait échoué recrédite automatiquement le compte du contributeur.</p></div></div>
+{% include "admin/_tabs.html" %}
+<div class="card"><div class="table-wrap"><table class="table">
+  <thead><tr><th>Date</th><th>Contributeur</th><th>Montant</th><th>Vers</th><th>Statut</th><th></th></tr></thead>
+  <tbody>{% for w in items %}<tr>
+    <td class="small nowrap">{{ w.created_at | dt }}</td>
+    <td><strong>{{ w.user.pseudo }}</strong><div class="small muted">{{ w.user.email }}</div></td>
+    <td class="nowrap"><strong>{{ w.amount | fcfa }}</strong></td>
+    <td class="small">{{ methods.get(w.method, w.method) }} · {{ w.phone }}</td>
+    <td>{{ status_badge(w.status) }}{% if w.receipt_number %}<div class="small mono">{{ w.receipt_number }}</div>{% endif %}</td>
+    <td class="right">{% if w.status not in ('completed', 'failed') %}
+      <form method="post" class="row" style="justify-content:flex-end;gap:.35rem"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="withdrawal_id" value="{{ w.id }}">
+        <select name="status" style="width:auto">{% for k, label in statuses.items() if k != 'requested' %}<option value="{{ k }}">{{ label }}</option>{% endfor %}</select>
+        <input name="note" placeholder="Note / réf. transfert" style="width:150px"><button class="btn btn-sm" type="submit">OK</button></form>{% endif %}</td>
+  </tr>{% else %}<tr><td colspan="6" class="empty">Aucune demande.</td></tr>{% endfor %}</tbody>
+</table></div></div>
+{% endblock %}
