@@ -4,13 +4,20 @@ Le backend du projet prépare les éléments strictement nécessaires, les trans
 projet), puis interprète lui-même le résultat selon ses règles métier. Le frontend ne parle jamais au serveur GPU.
 
 Configuration (Flask) : YGPU_ENABLED, YGPU_BASE_URL (ex. http://ygpu:8000/api/v1), YGPU_API_KEY,
-YGPU_VALIDATION_TIMEOUT, YGPU_CONVERSATION_TIMEOUT, YGPU_USER_AGENT.
+YGPU_APP_CODE (code du projet dans Y-GPU, ex. emotors), YGPU_VALIDATION_TIMEOUT, YGPU_CONVERSATION_TIMEOUT,
+YGPU_USER_AGENT.
+
+Chaque requête déclare sa source (X-Cons-Project : le projet) et sa nature (X-Cons-Purpose : conversation,
+validation ou document). Y-GPU vérifie que la source concorde avec la clé et route selon le couple projet × nature :
+une seule instance sert tout aujourd'hui (GPU de 6 Go), des instances dédiées pourront s'y substituer sans
+modifier les projets.
 
 Erreurs :
-- YGPUUnavailable : réseau, délai, 5xx, 429, 503 (aucune instance) → le projet utilise son moteur local de repli ;
+- YGPUUnavailable : réseau, délai, 5xx, 429, 503 (aucune instance) → le projet réessaie plus tard (aucun moteur local) ;
 - YGPURefused : 4xx → requête invalide ou non autorisée, jamais un rejet métier.
 """
 import logging
+import os
 import time
 
 from flask import current_app, g, has_request_context
@@ -31,11 +38,22 @@ def enabled():
     return bool(cfg.get("YGPU_ENABLED") and cfg.get("YGPU_BASE_URL") and cfg.get("YGPU_API_KEY"))
 
 
-def _request(method, path, payload=None, timeout=30, request_id="", idempotency=""):
+PURPOSES = ("conversation", "validation", "document")
+
+
+def app_code():
+    return (current_app.config.get("YGPU_APP_CODE") or os.getenv("YGPU_APP_CODE") or "").strip().lower()
+
+
+def _request(method, path, payload=None, timeout=30, request_id="", idempotency="", purpose=""):
     import requests
     cfg = current_app.config
     headers = {"Accept": "application/json", "Authorization": f"Bearer {cfg['YGPU_API_KEY']}",
                "User-Agent": cfg.get("YGPU_USER_AGENT") or "Cons-Project/1", "X-Request-ID": (request_id or "")[:64]}
+    if app_code():
+        headers["X-Cons-Project"] = app_code()
+    if purpose:
+        headers["X-Cons-Purpose"] = purpose
     if idempotency:
         headers["Idempotency-Key"] = idempotency[:80]
     if has_request_context() and getattr(g, "correlation_id", ""):
@@ -47,7 +65,8 @@ def _request(method, path, payload=None, timeout=30, request_id="", idempotency=
     except requests.RequestException as exc:
         log.warning("Y-GPU %s %s injoignable (%s)", method, path, type(exc).__name__)
         raise YGPUUnavailable(type(exc).__name__)
-    log.info("Y-GPU %s %s → %s en %d ms", method, path, resp.status_code, (time.monotonic() - started) * 1000)
+    log.info("Y-GPU %s %s [%s/%s] → %s en %d ms", method, path, app_code() or "?", purpose or "-", resp.status_code,
+             (time.monotonic() - started) * 1000)
     if resp.status_code >= 500 or resp.status_code == 429:
         raise YGPUUnavailable(f"HTTP {resp.status_code}")
     if resp.status_code >= 400:
@@ -61,15 +80,22 @@ def _request(method, path, payload=None, timeout=30, request_id="", idempotency=
     return data
 
 
+def validation_purpose(payload):
+    """Nature d'une demande de validation : « document » pour l'analyse d'une pièce justificative, sinon « validation »."""
+    ctx = (payload or {}).get("context") or {}
+    return "document" if str(ctx.get("task") or "").lower() == "document" else "validation"
+
+
 def validate(payload):
     """Demande de validation (cohérence ou document). Réponse : résultat (COMPLETED) ou tâche (PENDING/RUNNING)."""
     return _request("POST", "/validation/requests", payload,
-                    float(current_app.config.get("YGPU_VALIDATION_TIMEOUT", 30)), payload.get("request_id", ""))
+                    float(current_app.config.get("YGPU_VALIDATION_TIMEOUT", 30)), payload.get("request_id", ""),
+                    purpose=validation_purpose(payload))
 
 
 def validation_status(request_id):
     return _request("GET", f"/validation/requests/{request_id}", None,
-                    float(current_app.config.get("YGPU_VALIDATION_TIMEOUT", 30)), request_id)
+                    float(current_app.config.get("YGPU_VALIDATION_TIMEOUT", 30)), request_id, purpose="validation")
 
 
 def converse(conversation_id, message, history=None, context=None, capabilities=None, user="", idempotency=""):
@@ -77,7 +103,7 @@ def converse(conversation_id, message, history=None, context=None, capabilities=
                "capabilities": capabilities or {}, "user": user}
     return _request("POST", f"/conversations/{conversation_id}/messages", payload,
                     float(current_app.config.get("YGPU_CONVERSATION_TIMEOUT", 60)), idempotency or conversation_id,
-                    idempotency)
+                    idempotency, purpose="conversation")
 
 
 def verify_callback(secret, raw, timestamp, signature, tolerance=300):

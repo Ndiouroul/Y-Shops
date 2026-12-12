@@ -31,6 +31,8 @@ x-app-env: &app-env
   BACKUP_DIR: /backups
   # Serveur GPU Cons (readme_cons §11) : réseau opencore-ygpu, alias « y-shops » pour les liens d'images signés.
   YGPU_BASE_URL: ${YGPU_BASE_URL:-http://ygpu:8000/api/v1}
+  # Source déclarée à Y-GPU (X-Cons-Project) : code du projet dans Y-GPU, vérifié contre la clé.
+  YGPU_APP_CODE: eshops
   YGPU_MEDIA_BASE_URL: ${YGPU_MEDIA_BASE_URL:-http://y-shops:8000}
 
 x-hardening: &hardening
